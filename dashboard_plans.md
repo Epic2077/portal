@@ -7,8 +7,7 @@
 **Status:** draft for review · **Last updated:** 2026-11-30 (multi-organization + chat strategy)
 **Legend:** P0 = must-have first · P1 = high value · P2 = later/nice-to-have
 **Availability:** All teams = everyone gets it · Opt-in = enabled per team via a feature toggle · Dev teams = meant for technical teams (e.g. IT)
-**Tenancy:** one deployment serves many organizations; every feature below is
-scoped to one organization (§2). «کوروش پارس» is org #1.
+**Tenancy:** one deployment serves many organizations; every feature global scoped but the data is for (§2). «کوروش پارس» is org #1 and needs to be sectioned.
 
 ---
 
