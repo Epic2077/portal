@@ -2,8 +2,16 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Vazirmatn } from "next/font/google";
 import { Toaster } from "sonner";
 
+import "vazirmatn-soft/index.css";
+
 import "./globals.css";
 
+/**
+ * Brand font: Vazirmatn Soft (rounded dots, stroke ends and corners) ships all
+ * nine weights plus a variable face through its own CSS, so it is imported
+ * globally instead of going through next/font. Google's Vazirmatn stays as the
+ * fallback so text never falls back to a different design.
+ */
 const vazirmatn = Vazirmatn({
   variable: "--font-vazirmatn",
   subsets: ["arabic"],

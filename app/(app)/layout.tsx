@@ -48,6 +48,7 @@ export default async function AppLayout({
         role={profile.role}
         scopes={access.scopes}
         sections={{
+          orgBoard: access.hasAccess("org.board.view"),
           lunch: access.hasAccess("lunch.view"),
           services: access.hasAccess("services.view"),
           config: access.hasAccess("config.view"),

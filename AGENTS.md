@@ -41,6 +41,11 @@ suite; behaviour is verified through the build plus manual/DB checks.
 - **React 19.3**, TypeScript strict, path alias `@/*` → repo root.
 - **Tailwind CSS 4** via `@tailwindcss/turbopack`; shadcn/ui + `@base-ui/react`
   primitives, `lucide-react` + `@tabler/icons-react`, `sonner` toasts.
+- **Fonts:** **Vazirmatn Soft** (rounded variant of Vazirmatn: 9 weights +
+  variable) from the `vazirmatn-soft` npm package, imported as global CSS in
+  `app/layout.tsx`. `--font-sans` is `"Vazirmatn Soft" → Vazirmatn → sans-serif`,
+  with Google's Vazirmatn as the fallback face. `public/fonts/portal-sans.*` is
+  unused and kept only for reference.
 - **Supabase** (`@supabase/ssr`): Postgres + RLS + Auth (self-hosted GoTrue).
 - `zod` for validation, `@tanstack/react-table` (admin tables), `recharts`
   (KPIs), `@dnd-kit/*` (drag & drop), `next-themes`.
@@ -74,6 +79,7 @@ app/
   layout.tsx                 root shell: <html lang="fa" dir="rtl">, fonts, toaster
   (app)/layout.tsx           sidebar + header shell; loads profile + access
   (app)/page.tsx             home tabs: lunch | services | config (?tab=)
+  (app)/org/                 organization board: pinned posts + overview
   (app)/directory/           colleague directory
   (app)/admin/               capability-gated area (layout redirects if none)
     page.tsx                 lunch report (reports.lunch)
@@ -84,10 +90,11 @@ app/
     users/                   account CRUD (users.view / users.manage), /export
     permissions/             role matrix + categories; teams/[id]; people/[id]
     config/                  V2Ray admin (digital.manage)
+    events/                  main/secondary org events (org.events.manage)
   login/  change-password/   username/password auth, forced first-login change
   auth/signout/route.ts      clears the session for deactivated accounts
 components/
-  app-sidebar.tsx            capability-driven nav (3 categories, Persian tags)
+  app-sidebar.tsx            capability-driven nav (4 categories, Persian tags)
   nav-main.tsx  nav-user.tsx
   tabs/tab-content.tsx       employee tabs
   lunch/  services/  digital/  admin/   feature components
@@ -110,10 +117,11 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 ### Feature modules
 
 | Module (UI)                 | Route / entry                         | Capability                             | Loader → actions                                               |
-| --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------------------------------- |
+| --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------------------------------- | --- | --------------- | --------------- | ------------------- | ---------------------------------------------------------------- |
 | ناهار (lunch booking)       | `/(app)/?tab=lunch`                   | `lunch.view`                           | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                   |
 | سرویس‌ها (coffee, tea, …)   | `/(app)/?tab=services`                | `services.view`                        | `lib/data/services.ts` → `lib/services/actions.ts`             |
 | کانفیگ (V2Ray)              | `/(app)/?tab=config`                  | `config.view`                          | `lib/data/digital.ts` → `lib/digital/actions.ts`               |
+| برد سازمان                  | `/org`                                | `org.board.view` / `org.board.manage`  | `lib/data/org-board.ts` → `app/(app)/org/actions.ts`           |
 | همکاران (directory)         | `/directory`                          | `directory.view`                       | `lib/data/directory.ts`                                        |
 | گزارش ناهار                 | `/admin`                              | `reports.lunch`                        | `lib/data/admin-report.ts`                                     |
 | لیست روز + رزرو برای دیگران | `/admin/daily`, `/admin/daily/export` | `lunch.manage`                         | `lib/data/admin-daily.ts` → `app/(app)/admin/daily/actions.ts` |
@@ -122,7 +130,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | فعالیت تیم                  | `/admin/team`                         | `team.activity`                        | `lib/data/team-activity.ts`                                    |
 | کاربران                     | `/admin/users`, `/admin/users/export` | `users.view` / `users.manage`          | `lib/data/admin-users.ts` → page actions                       |
 | دسترسی‌ها، تیم‌ها، افراد    | `/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`  | `lib/data/admin-permissions.ts`                                |
-| کانفیگ‌ها (admin)           | `/admin/config`                       | `digital.manage`                       | `lib/data/digital.ts` → page actions                           |
+| کانفیگ‌ها (admin)           | `/admin/config`                       | `digital.manage`                       | `lib/data/digital.ts` → page actions                           |     | مدیریت رویدادها | `/admin/events` | `org.events.manage` | `lib/data/admin-events.ts` → `app/(app)/admin/events/actions.ts` |
 
 ## 5. Auth & access model
 
@@ -190,6 +198,9 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   carousel is the booking surface.
 - Feedback uses `sonner`; destructive actions require the existing confirm
   components (`components/admin/confirm-submit.tsx`).
+- Any date the user picks (events, schedules) uses
+  `components/shared/shamsi-date-picker.tsx`: Shamsi or Gregorian, writing the
+  same hidden ISO value that server actions expect. Times are Tehran wall-clock.
 
 ## 8. Database & migrations
 

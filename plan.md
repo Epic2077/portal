@@ -263,6 +263,43 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   pickers (owner/admin can choose any or all inbounds), the panel defaults form
   and a per-employee quota editor.
 
+## Organization board
+
+- `*_org_board.sql` adds `org.board.view` (everyone) and `org.board.manage`
+  (admin) plus `org_board_posts(title, body, is_pinned, pinned_at, pinned_by)`.
+  RLS: any active employee reads and posts; authors edit/delete their own
+  unpinned posts; managers pin, unpin and moderate.
+- `/org` (sidebar: «سازمان › برد») is the default organization page: overview
+  KPIs (active staff, teams, today's lunch reservations, today's service
+  orders, active configs) and the pinned/recent messages.
+- `lib/data/org-board.ts` loads counts with the service role (aggregates only)
+  and degrades with a migration hint when the table is missing;
+  `app/(app)/org/actions.ts` validates and re-checks capabilities, then
+  `revalidatePath("/org")`.
+- The page renders behind `<Suspense>` + `await connection()` and refreshes
+  itself every 45 seconds, so the numbers stay current during use.
+- `*_org_events.sql` adds `org.events.manage` and `org_events`: one main event
+  (`is_main`, enforced by a partial unique index) plus upcoming events. RLS
+  reads with `org.board.view`, writes with `org.events.manage`; the atomic
+  `set_main_org_event(uuid)` RPC swaps the main event.
+- The board shows the main event (title, description, date) with a live
+  day/hour/minute/second countdown (`components/org/event-countdown.tsx`, client
+  tick after hydration) and a smaller list of upcoming events underneath.
+- `/admin/events` (sidebar: «مدیریت › رویدادها», `org.events.manage`) creates,
+  edits, pins as main and deletes events. Event start times are entered as
+  Tehran wall-clock date + time and stored as `timestamptz` (`+03:30`, no DST).
+- Dates use the shared `ShamsiDatePicker`: a Shamsi (Jalali) day/month/year
+  picker with a «میلادی» toggle, so both calendars are available; the hidden
+  field still posts the Gregorian `YYYY-MM-DD` the action validates.
+- Fonts: Portal Sans and the Estedad + Outfit pairing were both rejected after
+  visual review. The app now uses **Vazirmatn Soft** (the rounded Vazirmatn
+  variant: round dots, stroke ends and corners) from the `vazirmatn-soft` npm
+  package, imported as global CSS in `app/layout.tsx`; `--font-sans` is
+  `"Vazirmatn Soft" → Vazirmatn → sans-serif`. `public/fonts/portal-sans.*`
+  stays on disk but is unused.
+- The capability is part of the permission matrix («برد سازمان» group), so the
+  owner console can grant or deny it per role/team/person.
+
 ## Follow-ups
 
 1. Optional: reservation history instead of hard deletes (audit trail).

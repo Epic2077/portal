@@ -10,6 +10,9 @@ export const CAPABILITIES = [
   "services.view",
   "config.view",
   "directory.view",
+  "org.board.view",
+  "org.board.manage",
+  "org.events.manage",
   "users.view",
   "menu.manage",
   "lunch.manage",
@@ -34,6 +37,9 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "services.view": "بخش سرویس‌ها",
   "config.view": "بخش کانفیگ",
   "directory.view": "فهرست همکاران",
+  "org.board.view": "برد سازمان",
+  "org.board.manage": "مدیریت برد سازمان",
+  "org.events.manage": "مدیریت رویدادها",
   "users.view": "مشاهده کاربران",
   "menu.manage": "مدیریت منو و تنظیمات ناهار",
   "lunch.manage": "لیست روز و رزرو برای دیگران",
@@ -52,6 +58,9 @@ export const CAPABILITY_DESCRIPTIONS: Record<Capability, string> = {
   "services.view": "دیدن و سفارش سرویس‌های رفاهی",
   "config.view": "دیدن کانفیگ‌های شخصی و ساخت اشتراک",
   "directory.view": "دیدن شماره تماس و واحد همکاران",
+  "org.board.view": "دیدن برد سازمان و نوشتن پیام",
+  "org.board.manage": "سنجاق کردن و مدیریت پیام‌های برد",
+  "org.events.manage": "تعیین رویداد اصلی و افزودن رویدادهای سازمان",
   "users.view": "دیدن فهرست کاربران",
   "menu.manage": "ویرایش منوی هفتگی، استثناها و قیمت ناهار",
   "lunch.manage": "دیدن لیست روز و افزودن یا لغو رزرو کارکنان",
@@ -71,6 +80,9 @@ export const CAPABILITY_SCOPES: Record<Capability, Scope[]> = {
   "services.view": ["none", "all"],
   "config.view": ["none", "all"],
   "directory.view": ["none", "all"],
+  "org.board.view": ["none", "all"],
+  "org.board.manage": ["none", "all"],
+  "org.events.manage": ["none", "all"],
   "users.view": ["none", "self", "team", "all"],
   "menu.manage": ["none", "all"],
   "lunch.manage": ["none", "all"],
@@ -119,6 +131,7 @@ export const ADMIN_AREA_CAPABILITIES: Capability[] = [
   "permissions.manage",
   "teams.manage",
   "digital.manage",
+  "org.events.manage",
 ];
 
 export const EMPLOYEE_SECTION_CAPABILITIES: Capability[] = [
@@ -126,6 +139,7 @@ export const EMPLOYEE_SECTION_CAPABILITIES: Capability[] = [
   "services.view",
   "config.view",
   "directory.view",
+  "org.board.view",
 ];
 
 export const CAPABILITY_GROUPS: {
@@ -139,7 +153,12 @@ export const CAPABILITY_GROUPS: {
       "services.view",
       "config.view",
       "directory.view",
+      "org.board.view",
     ],
+  },
+  {
+    title: "برد سازمان",
+    capabilities: ["org.board.manage", "org.events.manage"],
   },
   {
     title: "گزارش‌ها و تیم",
@@ -213,9 +232,7 @@ export function isScopeAllowed(capability: Capability, scope: Scope): boolean {
   return CAPABILITY_SCOPES[capability].includes(scope);
 }
 
-export function categoryModuleFor(
-  capability: Capability,
-): string | undefined {
+export function categoryModuleFor(capability: Capability): string | undefined {
   return CATEGORY_MODULES[capability];
 }
 
@@ -227,6 +244,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "services.view": "all",
     "config.view": "all",
     "directory.view": "all",
+    "org.board.view": "all",
   },
   manager: {
     ...emptyScopes(),
@@ -237,6 +255,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "services.view": "all",
     "config.view": "all",
     "directory.view": "all",
+    "org.board.view": "all",
     "users.view": "team",
     "digital.manage": "team",
   },
@@ -249,6 +268,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "services.view": "all",
     "config.view": "all",
     "directory.view": "all",
+    "org.board.view": "all",
     "users.view": "all",
   },
   admin: {
@@ -260,6 +280,9 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "services.view": "all",
     "config.view": "all",
     "directory.view": "all",
+    "org.board.view": "all",
+    "org.board.manage": "all",
+    "org.events.manage": "all",
     "menu.manage": "all",
     "lunch.manage": "all",
     "services.manage": "all",

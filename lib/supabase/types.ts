@@ -475,6 +475,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      org_board_posts: {
+        Row: {
+          id: string;
+          author_id: string;
+          title: string;
+          body: string;
+          is_pinned: boolean;
+          pinned_at: string | null;
+          pinned_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          author_id: string;
+          title: string;
+          body: string;
+          is_pinned?: boolean;
+          pinned_at?: string | null;
+          pinned_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          body?: string;
+          is_pinned?: boolean;
+          pinned_at?: string | null;
+          pinned_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      org_events: {
+        Row: {
+          id: string;
+          title: string;
+          description: string | null;
+          starts_at: string;
+          is_main: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string | null;
+          starts_at: string;
+          is_main?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          starts_at?: string;
+          is_main?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -525,6 +588,10 @@ export type Database = {
           p_user_id: string | null;
           p_grants: Json;
         };
+        Returns: undefined;
+      };
+      set_main_org_event: {
+        Args: { p_id: string };
         Returns: undefined;
       };
     };

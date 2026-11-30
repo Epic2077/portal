@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { BarChart3Icon, Code, ShieldCheckIcon, User } from "lucide-react";
+import {
+  BarChart3Icon,
+  Building2Icon,
+  Code,
+  ShieldCheckIcon,
+  User,
+} from "lucide-react";
 
 import {
   NavMain,
@@ -26,6 +32,7 @@ export type SidebarUser = {
 };
 
 export type SidebarSections = {
+  orgBoard: boolean;
   lunch: boolean;
   services: boolean;
   config: boolean;
@@ -34,7 +41,8 @@ export type SidebarSections = {
 
 /**
  * Sidebar categories, filtered by capability scope:
- *   خدمات کارکنان  lunch/services/config/directory view capabilities
+ *   سازمان          org.board.view (board) + directory.view (colleagues)
+ *   خدمات کارکنان  lunch/services/config view capabilities
  *   گزارش‌ها       reports.* and team.activity
  *   مدیریت         menu/users/permissions capabilities
  */
@@ -44,6 +52,40 @@ function buildNav(
   sections: SidebarSections,
 ): NavMainItem[] {
   const nav: NavMainItem[] = [];
+
+  const orgItems: NavMainSubItem[] = [];
+
+  if (sections.orgBoard) {
+    orgItems.push({
+      title: "برد",
+      isActive: false,
+      slug: "org-board",
+      url: "/org",
+      tag: "پیام‌ها",
+    });
+  }
+
+  if (sections.directory) {
+    orgItems.push({
+      title: "همکاران",
+      isActive: false,
+      slug: "directory",
+      url: "/directory",
+      tag: "تماس",
+    });
+  }
+
+  if (orgItems.length > 0) {
+    nav.push({
+      title: "سازمان",
+      label: "سازمان",
+      tag: "کارکنان",
+      url: "#",
+      icon: <Building2Icon />,
+      isActive: true,
+      items: orgItems,
+    });
+  }
 
   const employeeItems: NavMainSubItem[] = [];
 
@@ -69,15 +111,6 @@ function buildNav(
       isActive: false,
       slug: "config",
       tag: "اشتراک",
-    });
-  }
-  if (sections.directory) {
-    employeeItems.push({
-      title: "همکاران",
-      isActive: false,
-      slug: "directory",
-      url: "/directory",
-      tag: "تماس",
     });
   }
 
@@ -172,6 +205,16 @@ function buildNav(
       slug: "admin-config",
       url: "/admin/config",
       tag: SCOPE_TAGS[scopes["digital.manage"]],
+    });
+  }
+
+  if (scopes["org.events.manage"] !== "none") {
+    adminItems.push({
+      title: "رویدادها",
+      isActive: false,
+      slug: "admin-events",
+      url: "/admin/events",
+      tag: "رویداد",
     });
   }
 

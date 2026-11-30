@@ -62,6 +62,10 @@ Order matters:
     `access_categories` registry and wires category-aware services + lunch
 12. `*_access_deny_precedence.sql` — final resolver functions: grants widen,
     team/manager denies narrow, person exceptions stay final
+13. `*_org_board.sql` — `org.board.view` / `org.board.manage` and the
+    `org_board_posts` notice board behind `/org` (pinned messages + overview)
+14. `*_org_events.sql` — `org.events.manage`, `org_events` (one main event +
+    upcoming ones) and the `set_main_org_event(uuid)` RPC
 
 ## 3. Create employee accounts
 
