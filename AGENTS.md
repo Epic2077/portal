@@ -7,3 +7,239 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Employee Dashboard — Agent Guide
+
+Persian (RTL) employee portal for an Iranian company: lunch reservations, welfare
+services (coffee/tea/…), V2Ray configs, a colleague directory, and a
+capability-driven admin/reporting area. UI copy is Persian; code, comments and
+docs are English.
+
+Keep this file current: when you add a route, capability, migration set or
+convention, update the matching section in the same change.
+
+## 1. Commands
+
+| Command                  | Purpose                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `npm run dev`            | Dev server (Turbopack). Regenerates the managed block above. |
+| `npm run build`          | Production build. Must pass before calling work done.        |
+| `npm start`              | Serve the production build.                                  |
+| `npm run lint`           | ESLint (`eslint-config-next` core-web-vitals + TS).          |
+| `npm run db:push`        | `supabase db push` — apply migrations to the linked project. |
+| `npm run db:reset`       | `supabase db reset` — local stack rebuild.                   |
+| `npm run db:types`       | Regenerate DB types (see §8 note about the output path).     |
+| `npm run seed:employees` | Provision accounts from `supabase/seed/employees.csv`.       |
+
+Verification loop: `npm run lint` → `npm run build`. There is no unit-test
+suite; behaviour is verified through the build plus manual/DB checks.
+
+## 2. Stack
+
+- **Next.js 16.4.6** App Router, Turbopack, `cacheComponents: true`,
+  `partialPrefetching: true` (`next.config.ts`).
+- **React 19.3**, TypeScript strict, path alias `@/*` → repo root.
+- **Tailwind CSS 4** via `@tailwindcss/turbopack`; shadcn/ui + `@base-ui/react`
+  primitives, `lucide-react` + `@tabler/icons-react`, `sonner` toasts.
+- **Supabase** (`@supabase/ssr`): Postgres + RLS + Auth (self-hosted GoTrue).
+- `zod` for validation, `@tanstack/react-table` (admin tables), `recharts`
+  (KPIs), `@dnd-kit/*` (drag & drop), `next-themes`.
+
+Before writing framework code, read the version-matched guide under
+`node_modules/next/dist/docs/` (see §11). Do not rely on pre-16 Next.js habits.
+
+## 3. Next.js 16 rules specific to this repo
+
+- **`proxy.ts`, not `middleware.ts`.** Root `proxy.ts` delegates to
+  `lib/supabase/proxy.ts`, which refreshes the session with `getClaims()` and
+  redirects unauthenticated traffic to `/login`. Never use `getSession()` for
+  authorization — it trusts the cookie.
+- **Blocking layouts opt out of instant rendering** with `export const instant = false`
+  (`app/(app)/layout.tsx`, `app/(app)/admin/layout.tsx`). Do not wrap the sidebar
+  in `<Suspense>` inside `SidebarProvider` — it caused a production hydration
+  mismatch.
+- **Call `await connection()`** before reading `searchParams`, the clock, or
+  anything time-dependent (every admin page and `lib/auth/session.ts` do this).
+  Cache Components otherwise flags `new Date()` / `Date.now()` at prerender.
+- Stream slow, independent subtrees with `<Suspense>`; keep the shell server-rendered.
+- Auth/user reads are deduped per request with React `cache()` (`getClaims`,
+  `getCurrentProfile`, `getMyAccess`) — never add a module-level memo.
+- Route handlers live in `app/**/route.ts` (`/admin/daily/export`,
+  `/admin/users/export`, `/auth/signout`).
+
+## 4. Repository map
+
+```
+app/
+  layout.tsx                 root shell: <html lang="fa" dir="rtl">, fonts, toaster
+  (app)/layout.tsx           sidebar + header shell; loads profile + access
+  (app)/page.tsx             home tabs: lunch | services | config (?tab=)
+  (app)/directory/           colleague directory
+  (app)/admin/               capability-gated area (layout redirects if none)
+    page.tsx                 lunch report (reports.lunch)
+    menu/                    weekly menu, overrides, price/window (menu.manage)
+    services/                service report + catalogue CRUD (services.manage)
+    daily/                   day list + reserve for others (lunch.manage), /export
+    team/                    team activity feed (team.activity)
+    users/                   account CRUD (users.view / users.manage), /export
+    permissions/             role matrix + categories; teams/[id]; people/[id]
+    config/                  V2Ray admin (digital.manage)
+  login/  change-password/   username/password auth, forced first-login change
+  auth/signout/route.ts      clears the session for deactivated accounts
+components/
+  app-sidebar.tsx            capability-driven nav (3 categories, Persian tags)
+  nav-main.tsx  nav-user.tsx
+  tabs/tab-content.tsx       employee tabs
+  lunch/  services/  digital/  admin/   feature components
+  shared/persian-calendar.tsx          Persian date helpers (client-safe)
+  ui/                        shadcn primitives (single source for UI atoms)
+lib/
+  auth/     roles, scopes catalogue, permissions resolver, session, actions
+  data/     server-only Supabase loaders per module (no JSX)
+  lunch/ services/ digital/  "use server" actions + module types
+  supabase/ client (browser), server (RSC/actions), admin (service role),
+            proxy (session refresh), env, models (app types), types (DB types)
+  v2ray/xui.ts              3x-ui panel client (server-only)
+supabase/
+  migrations/               numbered SQL, applied in filename order
+  seed/employees.example.csv
+scripts/provision-employees.mjs
+plan.md                     delivered-feature log; dashboard_plans.md is roadmap
+```
+
+### Feature modules
+
+| Module (UI)                 | Route / entry                         | Capability                             | Loader → actions                                               |
+| --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------------------------------- |
+| ناهار (lunch booking)       | `/(app)/?tab=lunch`                   | `lunch.view`                           | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                   |
+| سرویس‌ها (coffee, tea, …)   | `/(app)/?tab=services`                | `services.view`                        | `lib/data/services.ts` → `lib/services/actions.ts`             |
+| کانفیگ (V2Ray)              | `/(app)/?tab=config`                  | `config.view`                          | `lib/data/digital.ts` → `lib/digital/actions.ts`               |
+| همکاران (directory)         | `/directory`                          | `directory.view`                       | `lib/data/directory.ts`                                        |
+| گزارش ناهار                 | `/admin`                              | `reports.lunch`                        | `lib/data/admin-report.ts`                                     |
+| لیست روز + رزرو برای دیگران | `/admin/daily`, `/admin/daily/export` | `lunch.manage`                         | `lib/data/admin-daily.ts` → `app/(app)/admin/daily/actions.ts` |
+| منو و تنظیمات ناهار         | `/admin/menu`                         | `menu.manage`                          | `lib/data/admin-menu.ts` → page actions                        |
+| گزارش و مدیریت سرویس‌ها     | `/admin/services`                     | `reports.services` / `services.manage` | `lib/data/admin-services.ts` → page actions                    |
+| فعالیت تیم                  | `/admin/team`                         | `team.activity`                        | `lib/data/team-activity.ts`                                    |
+| کاربران                     | `/admin/users`, `/admin/users/export` | `users.view` / `users.manage`          | `lib/data/admin-users.ts` → page actions                       |
+| دسترسی‌ها، تیم‌ها، افراد    | `/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`  | `lib/data/admin-permissions.ts`                                |
+| کانفیگ‌ها (admin)           | `/admin/config`                       | `digital.manage`                       | `lib/data/digital.ts` → page actions                           |
+
+## 5. Auth & access model
+
+Five roles, ordered `employee < manager < ceo < admin < owner` (`lib/auth/roles.ts`),
+stored in `auth.users.raw_app_meta_data.role` and mirrored on `profiles.role`.
+`owner` bypasses all grant resolution.
+
+Capabilities are declared **twice on purpose** and must stay in sync:
+
+1. SQL: `access_capabilities` + `access_grants` in `supabase/migrations/`.
+2. App: `CAPABILITIES`, `CAPABILITY_LABELS`, `CAPABILITY_SCOPES`,
+   `CATEGORY_MODULES`, `ROLE_DEFAULT_SCOPES`, `ADMIN_AREA_CAPABILITIES` in
+   `lib/auth/scopes.ts`.
+
+Scopes: `none | self | team | all`. Grants resolve in SQL in this order —
+role → team → team-manager → person exception. Grants widen (widest wins); a
+`deny` at team/team-manager narrows; the person exception is final.
+
+- Server guards: `getMyAccess()` (cached), `requireCapability`,
+  `requireFullCapability`, `hasAnyAdminAccess` in `lib/auth/permissions.ts`.
+- **Every admin page and every admin server action re-checks its capability.**
+  `app/(app)/admin/layout.tsx` only keeps capability-less users out of the area.
+- Hiding UI is never the control: RLS plus loader scoping (`lib/data/scope.ts`)
+  must enforce the same rule. A manager cannot read another team's rows even
+  with a crafted request.
+- Category-aware capabilities (`lunch.view`, `menu.manage`, `reports.lunch`,
+  `services.view`, `services.manage`, `reports.services`) resolve a per-category
+  scope via `access.categoryScope(capability, categoryId)`.
+- Role changes and password resets use the service-role key through server
+  actions only — RLS cannot write `app_metadata`.
+
+## 6. Data & mutation conventions
+
+- **Reads** go through `lib/data/*.ts` (`server-only`) and return plain,
+  serializable objects for server components. Do not query Supabase directly in
+  page components or client components.
+- **Writes** live in `"use server"` action modules: `lib/<module>/actions.ts` or
+  `app/**/actions.ts`. Validate with `zod`, re-check capability, return a typed
+  result, and call `revalidatePath()` explicitly.
+- Prefer **atomic RPCs** for multi-table changes (e.g. `set_role_grants`,
+  `set_subject_grants`, `prepare_service_order`).
+- **Degrade gracefully before a migration lands**: wrap optional tables/columns
+  with `isMissingRelation(error)` from `lib/data/errors.ts` and render a setup
+  hint instead of crashing.
+- Use the right client: `lib/supabase/server.ts` in RSC/actions,
+  `lib/supabase/client.ts` in the browser, `lib/supabase/admin.ts` (service role)
+  only server-side for provisioning, login-email lookup, `auth.users` reads and
+  panel work. Never import the service-role client into a client component.
+- Prices are snapshotted on the row (`price_irt` / `unit_price_irt`); never join
+  live prices into history.
+- Dates are Postgres `date` for the Tehran calendar day; convert with
+  `components/shared/persian-calendar.tsx`. Use `today_tehran`/`can_reserve`
+  semantics — do not reimplement booking rules in JS alone.
+
+## 7. UI conventions
+
+- Persian RTL throughout; use `dir="rtl"`-safe spacing and Persian numerals via
+  the existing calendar helpers.
+- Reuse `components/ui/*` primitives and the `cn()` helper; add shadcn
+  components through `components.json` rather than hand-rolling variants.
+- Sidebar: `collapsible="icon"`, state persisted in the `sidebar_state` cookie
+  and read server-side in `app/(app)/layout.tsx`. Nav is built by capability in
+  `components/app-sidebar.tsx` — new sections belong in `buildNav`.
+- Mobile: the month grid is read-only below 768px (selection only); the day card
+  carousel is the booking surface.
+- Feedback uses `sonner`; destructive actions require the existing confirm
+  components (`components/admin/confirm-submit.tsx`).
+
+## 8. Database & migrations
+
+- Add migrations as `supabase/migrations/<timestamp>_<snake_case>.sql`, applied
+  in filename order. Never edit an applied migration; add a new one.
+- Each new table/function needs: `alter table … enable row level security`,
+  explicit policies, and column/table grants. Category-scoped tables carry
+  `category_id` and check the resolved category scope.
+- Extend the SQL capability catalogue and default grants in the same migration,
+  then mirror them in `lib/auth/scopes.ts`.
+- Keep `supabase/README.md`'s numbered migration order in sync. Note it
+  currently stops at `*_access_deny_precedence.sql`; the later
+  `*_lunch_guests.sql` (guest meals) and `*_lunch_staff_same_day.sql`
+  (same-day staff bookings) migrations are not listed there yet.
+- `npm run db:types` writes `lib/supabase/types.generated.ts`, while the app
+  imports `lib/supabase/types.ts`. Reconcile the path before regenerating, and
+  keep `lib/supabase/models.ts` (app-facing types) aligned by hand.
+
+## 9. Environment
+
+Copy `.env.example` → `.env.local`:
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+- `SUPABASE_SERVICE_ROLE_KEY` (server only)
+- `EMPLOYEE_EMAIL_DOMAIN` (default `staff.local`) for `emp-<code>@<domain>` logins
+- `XUI_BASE_URL` / `XUI_USERNAME` / `XUI_PASSWORD`, optional `XUI_SUB_BASE_URL`
+  (3x-ui V2Ray panel; absent → the «کانفیگ» tab shows a setup notice)
+
+Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
+
+## 10. Definition of done
+
+1. Capability check on the page **and** every server action it exposes.
+2. RLS/loader scoping matches the UI, including category scopes.
+3. `isMissingRelation` fallback for anything added by a new migration.
+4. Persian copy, RTL layout, loading/empty/error states covered.
+5. `npm run lint` and `npm run build` pass.
+6. `AGENTS.md`, `plan.md` (delivered features) and `supabase/README.md`
+   (migration order) updated in the same change.
+
+## 11. Reference docs
+
+- Framework: `node_modules/next/dist/docs/01-app/01-getting-started/` —
+  `08-caching.md`, `16-proxy.md`, `06-fetching-data.md`, `07-mutating-data.md`,
+  `18-upgrading.md`; guides in `01-app/02-guides/` (`authentication.md`,
+  `authentication-with-cache-components.md`, `forms.md`, `environment-variables.md`).
+- Supabase/project intent: `plan.md` (what exists and why),
+  `dashboard_plans.md` (roadmap), `supabase/README.md` (DB setup, roles, access).
+- **Planned, not built:** multi-organization tenancy and in-org chat are
+  specified in `dashboard_plans.md` §2 (Phase 0) and §7 (Phases 21–22). Until
+  Phase 0 lands, all tables and queries are single-tenant; do not add
+  `organization_id` piecemeal — follow that plan in one migration set.
