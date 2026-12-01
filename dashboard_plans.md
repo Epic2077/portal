@@ -65,6 +65,8 @@ What they have in common — and what this plan copies:
    to an email or an allowed domain, optionally admin-approved.
 5. **A switcher, not a setting.** The org picker sits next to the user (sidebar
    header) and lists only _your_ memberships.
+6. **Logo should be uploadable** Each org can upload their own logo for their
+   organization for through the org setting they should be able to change the logo and the background color of the base section.
 
 Isolation models:
 
