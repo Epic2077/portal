@@ -30,9 +30,59 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const siteUrl = (() => {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL;
+  if (raw) {
+    try {
+      return new URL(raw);
+    } catch {
+      // Ignore a malformed value and fall through to the local default.
+    }
+  }
+  return new URL(
+    process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000",
+  );
+})();
+
+const siteTitle = "Portal | پورتال";
+const siteDescription =
+  "پورتال سازمانی کوروش پارس: خدمات رفاهی و ناهار، بردهای کاری و وظایف تیمی، رویدادهای سازمان و گزارش‌های مدیریتی — همه در یک سامانه.";
+
 export const metadata: Metadata = {
-  title: "همراه | پورتال کارکنان",
-  description: "سامانه خدمات و امکانات کارکنان",
+  metadataBase: siteUrl,
+  title: siteTitle,
+  description: siteDescription,
+  applicationName: "پورتال کوروش پارس",
+  icons: {
+    icon: [{ url: "/logo/logo.png", type: "image/png" }],
+    shortcut: "/logo/logo.png",
+    apple: "/logo/logo.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    siteName: "پورتال کوروش پارس",
+    title: siteTitle,
+    description: siteDescription,
+    url: "/",
+    images: [
+      {
+        url: "/logo/logo.png",
+        width: 700,
+        height: 724,
+        alt: "لوگوی کوروش پارس",
+      },
+    ],
+  },
+  twitter: {
+    // Square logo, so the compact card is the right preview shape.
+    card: "summary",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/logo/logo.png"],
+  },
 };
 
 export default function RootLayout({

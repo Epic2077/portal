@@ -300,6 +300,19 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
 - The capability is part of the permission matrix («برد سازمان» group), so the
   owner console can grant or deny it per role/team/person.
 
+## Same-day lunch cutoff
+
+- `*_lunch_same_day_cutoff.sql` adds `before_lunch_cutoff()` (Tehran wall clock
+  before 11:00) and folds it into `can_manage_reservation_day`, so
+  `lunch.manage` stops adding meals for today at 11:00. Everyone else keeps the
+  `min_lead_days` window and books from tomorrow.
+- `set_reservation_price` checks the manager rule first, so a manager's own
+  same-day reservation follows the cutoff; `reservations_insert_self` and
+  `lunch_guests_insert_staff` mirror it.
+- `lib/data/lunch.ts`, `lib/data/admin-daily.ts` and `components/lunch/*`
+  mirror the cutoff with `isBeforeTehranHour(11)`; `/admin/daily` disables the
+  reserve button after 11:00 and explains why.
+
 ## Follow-ups
 
 1. Optional: reservation history instead of hard deletes (audit trail).

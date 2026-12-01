@@ -123,7 +123,13 @@ export default async function DailyView({
           icon={<CalendarDaysIcon className="size-4" />}
           label="تاریخ"
           value={list.label}
-          hint={list.isOpen ? "قابل رزرو" : "تعطیل یا بسته"}
+          hint={
+            list.canReserve
+              ? "قابل رزرو"
+              : list.isOpen
+                ? "مهلت رزرو تمام شده"
+                : "تعطیل یا بسته"
+          }
         />
       </div>
 
@@ -131,6 +137,13 @@ export default async function DailyView({
         <div className="rounded-xl border border-dashed bg-amber-500/10 p-4 text-xs text-amber-700">
           برای این روز منو تعریف نشده یا روز تعطیل است؛ رزرو جدید امکان‌پذیر
           نیست. رزروهای موجود (اگر باشند) قابل لغو هستند.
+        </div>
+      ) : null}
+
+      {list.canManage && list.isOpen && !list.canReserve ? (
+        <div className="rounded-xl border border-dashed bg-muted/40 p-4 text-xs text-muted-foreground">
+          مهلت رزرو این روز گذشته است؛ رزرو جدید برای امروز فقط تا ساعت ۱۱ و از
+          فردا به بعد ممکن است. رزروهای موجود همچنان قابل لغو هستند.
         </div>
       ) : null}
 
@@ -195,7 +208,7 @@ export default async function DailyView({
                       <ReservationAction
                         employee={employee}
                         date={list.isoDate}
-                        canReserve={list.isOpen}
+                        canReserve={list.canReserve}
                       />
                     </td>
                   ) : null}
@@ -266,7 +279,7 @@ export default async function DailyView({
 
         {list.canManage ? (
           <div className="border-t p-4">
-            {list.isOpen ? (
+            {list.canReserve ? (
               <AdminForm
                 action={addDailyGuest}
                 submitLabel="افزودن مهمان"
@@ -295,8 +308,9 @@ export default async function DailyView({
               </AdminForm>
             ) : (
               <p className="text-[11px] text-muted-foreground">
-                برای این روز منو تعریف نشده یا روز تعطیل است؛ افزودن مهمان
-                امکان‌پذیر نیست.
+                {list.isOpen
+                  ? "مهلت رزرو این روز گذشته است؛ افزودن مهمان برای امروز فقط تا ساعت ۱۱ ممکن است."
+                  : "برای این روز منو تعریف نشده یا روز تعطیل است؛ افزودن مهمان امکان‌پذیر نیست."}
               </p>
             )}
           </div>

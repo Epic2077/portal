@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
   BarChart3Icon,
   Building2Icon,
-  Code,
   ShieldCheckIcon,
   User,
 } from "lucide-react";
@@ -281,15 +282,25 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <a
-          href="#"
+        <Link
+          href="/"
+          aria-label="کوروش پارس"
           className="flex items-center gap-3 mx-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:justify-center"
         >
-          <Code className="size-5! shrink-0" />
+          <div className="bg-foreground p-1 border-border rounded-lg">
+            <Image
+              src="/logo/logo.png"
+              alt="کوروش پارس"
+              width={700}
+              height={724}
+              priority
+              className="h-8 w-auto shrink-0 object-contain"
+            />
+          </div>
           <span className="text-base font-semibold text-primary group-data-[collapsible=icon]:hidden">
             کوروش پارس
           </span>
-        </a>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={nav} />

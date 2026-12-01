@@ -5,6 +5,7 @@ import {
   getPersianDaysInMonth,
   getPersianMonthYearTitle,
   getTodayIsoDate,
+  isBeforeTehranHour,
   toIsoServiceDate,
   type DailyMeal,
 } from "@/components/shared/persian-calendar";
@@ -79,6 +80,10 @@ export async function getLunchMonth({
   const minLeadDays = settings?.min_lead_days ?? 1;
   const maxAdvanceDays = settings?.max_advance_days ?? 14;
   const today = getTodayIsoDate();
+  // Lunch managers may still book today until 11:00 Tehran; everyone else
+  // keeps the min_lead_days window (tomorrow onward by default).
+  const sameDayOpen =
+    access.scopes["lunch.manage"] === "all" && isBeforeTehranHour(11);
 
   const weeklyMenu: Record<number, DailyMeal> = {};
   for (const row of weeklyResult.data ?? []) {
@@ -110,8 +115,9 @@ export async function getLunchMonth({
     ),
     window: {
       today,
-      from: addDaysToIsoDate(today, minLeadDays),
+      from: addDaysToIsoDate(today, sameDayOpen ? 0 : minLeadDays),
       to: addDaysToIsoDate(today, maxAdvanceDays),
+      sameDayOpen,
     },
   };
 }

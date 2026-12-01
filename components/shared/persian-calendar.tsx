@@ -99,6 +99,24 @@ export function getTodayIsoDate(): string {
   return formatIsoDateInTehran(new Date());
 }
 
+/**
+ * True while the Tehran wall clock is still before the given hour. Used by the
+ * same-day lunch cutoff, which matches `public.before_lunch_cutoff()` in SQL.
+ */
+export function isBeforeTehranHour(hour: number, date = new Date()): boolean {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const value = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value ?? "0");
+
+  return value("hour") < hour;
+}
+
 /** Inverse of toIsoServiceDate: ISO date -> Persian calendar parts. */
 export function getPersianPartsFromIso(isoDate: string): {
   year: number;

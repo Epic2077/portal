@@ -57,15 +57,21 @@ Order matters:
    food on behalf of an employee
 10. `*_digital_configs.sql` — V2Ray configs, quotas and panel settings
     (`digital.manage`)
-11. `*_layered_access_and_categories.sql` — replaces `role_permissions` with
+11. `*_lunch_guests.sql` — `lunch_guests` (meals without an account) and the
+    manager-only guest policy
+12. `*_lunch_staff_same_day.sql` — same-day bookings for `lunch.manage`
+    (`can_manage_reservation_day`)
+13. `*_layered_access_and_categories.sql` — replaces `role_permissions` with
     `access_grants` (roles, teams, team managers, people), adds the shared
     `access_categories` registry and wires category-aware services + lunch
-12. `*_access_deny_precedence.sql` — final resolver functions: grants widen,
+14. `*_access_deny_precedence.sql` — final resolver functions: grants widen,
     team/manager denies narrow, person exceptions stay final
-13. `*_org_board.sql` — `org.board.view` / `org.board.manage` and the
+15. `*_org_board.sql` — `org.board.view` / `org.board.manage` and the
     `org_board_posts` notice board behind `/org` (pinned messages + overview)
-14. `*_org_events.sql` — `org.events.manage`, `org_events` (one main event +
+16. `*_org_events.sql` — `org.events.manage`, `org_events` (one main event +
     upcoming ones) and the `set_main_org_event(uuid)` RPC
+17. `*_lunch_same_day_cutoff.sql` — `before_lunch_cutoff()` closes same-day
+    reservations at 11:00 Tehran for everyone, including `lunch.manage`
 
 ## 3. Create employee accounts
 
@@ -228,6 +234,12 @@ Encoded in `public.can_reserve(date)` and mirrored in the UI:
 - never a date marked `is_closed` in `menu_overrides`
 - only when a menu exists (override row or enabled weekly row)
 - cancelling is allowed from today onward
+
+`lunch.manage` is the one exception to the lead time: managers (and anyone
+granted that capability) may still book **today** until 11:00 Tehran, enforced
+by `public.can_manage_reservation_day(date)` and `public.before_lunch_cutoff()`.
+After 11:00 today closes for everyone and the `min_lead_days` window applies.
+Adding a guest for today follows the same cutoff.
 
 Tune the window without deploying:
 

@@ -1,9 +1,0 @@
-@font-face {
-  font-family: "Portal Sans";
-  src: url("./PortalSans-Regular-Preview.woff2") format("woff2"),
-       url("./PortalSans-Regular-Preview.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-:root { --font-portal: "Portal Sans", "Estedad", sans-serif; }

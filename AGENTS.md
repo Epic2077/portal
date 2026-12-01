@@ -184,6 +184,10 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 - Dates are Postgres `date` for the Tehran calendar day; convert with
   `components/shared/persian-calendar.tsx`. Use `today_tehran`/`can_reserve`
   semantics — do not reimplement booking rules in JS alone.
+- Same-day lunch bookings belong to `lunch.manage` only: `can_manage_reservation_day`
+  allows today until 11:00 Tehran (`before_lunch_cutoff()`), after which today
+  closes for everyone. Mirror the cutoff in the UI with
+  `isBeforeTehranHour(11)`; everyone else follows `min_lead_days`.
 
 ## 7. UI conventions
 
@@ -211,10 +215,9 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   `category_id` and check the resolved category scope.
 - Extend the SQL capability catalogue and default grants in the same migration,
   then mirror them in `lib/auth/scopes.ts`.
-- Keep `supabase/README.md`'s numbered migration order in sync. Note it
-  currently stops at `*_access_deny_precedence.sql`; the later
-  `*_lunch_guests.sql` (guest meals) and `*_lunch_staff_same_day.sql`
-  (same-day staff bookings) migrations are not listed there yet.
+- Keep `supabase/README.md`'s numbered migration order in sync — it lists every
+  applied migration up to `*_lunch_same_day_cutoff.sql`. Add a numbered entry
+  whenever you add a migration.
 - `npm run db:types` writes `lib/supabase/types.generated.ts`, while the app
   imports `lib/supabase/types.ts`. Reconcile the path before regenerating, and
   keep `lib/supabase/models.ts` (app-facing types) aligned by hand.
@@ -227,6 +230,8 @@ Copy `.env.example` → `.env.local`:
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
 - `SUPABASE_SERVICE_ROLE_KEY` (server only)
 - `EMPLOYEE_EMAIL_DOMAIN` (default `staff.local`) for `emp-<code>@<domain>` logins
+- `NEXT_PUBLIC_SITE_URL` — public origin used for absolute Open Graph/Twitter
+  share URLs (`metadataBase`); falls back to localhost in development
 - `XUI_BASE_URL` / `XUI_USERNAME` / `XUI_PASSWORD`, optional `XUI_SUB_BASE_URL`
   (3x-ui V2Ray panel; absent → the «کانفیگ» tab shows a setup notice)
 

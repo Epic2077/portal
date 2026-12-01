@@ -8,6 +8,7 @@ import {
   getPersianPartsFromIso,
   getTodayIsoDate,
   getWeekdayIndexFromIso,
+  isBeforeTehranHour,
 } from "@/components/shared/persian-calendar";
 import { requireCapability } from "@/lib/auth/permissions";
 import type { Scope } from "@/lib/auth/scopes";
@@ -39,6 +40,7 @@ export type DailyOption = {
   shortLabel: string;
   weekdayName: string;
   isOpen: boolean;
+  canReserve: boolean;
   dish: string | null;
 };
 
@@ -50,6 +52,8 @@ export type DailyList = {
   weekdayName: string;
   dish: string | null;
   isOpen: boolean;
+  /** New reservations are still accepted for this day. */
+  canReserve: boolean;
   canManage: boolean;
   scope: Scope;
   priceIrt: number;
@@ -108,7 +112,9 @@ export async function getDailyList({
   const maxAdvance = settings?.max_advance_days ?? 14;
   const priceIrt = settings?.price_per_day_irt ?? 100_000;
   // The lunch manager works on the current day's list, so today is part of the
-  // window even though employees may only book from tomorrow (min_lead_days).
+  // window, but new same-day reservations close at 11:00 Tehran.
+  const canManage = access.scopes["lunch.manage"] === "all";
+  const todayBookable = canManage && isBeforeTehranHour(11);
   const windowStart = todayIso;
   const windowEnd = addDaysToIsoDate(todayIso, maxAdvance);
 
@@ -150,6 +156,8 @@ export async function getDailyList({
       shortLabel: persianShortLabel(iso),
       weekdayName: weekdayMeta.full,
       isOpen,
+      canReserve:
+        isOpen && (iso > todayIso || (iso === todayIso && todayBookable)),
       dish,
     });
   }
@@ -227,7 +235,8 @@ export async function getDailyList({
     weekdayName: selected?.weekdayName ?? "",
     dish: selected?.dish ?? null,
     isOpen: selected?.isOpen ?? false,
-    canManage: access.scopes["lunch.manage"] === "all",
+    canReserve: selected?.canReserve ?? false,
+    canManage,
     scope,
     priceIrt,
     employees,
