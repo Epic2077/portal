@@ -267,8 +267,14 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
 
 - `*_org_board.sql` adds `org.board.view` (everyone) and `org.board.manage`
   (admin) plus `org_board_posts(title, body, is_pinned, pinned_at, pinned_by)`.
-  RLS: any active employee reads and posts; authors edit/delete their own
-  unpinned posts; managers pin, unpin and moderate.
+  RLS: any active employee reads; authors edit/delete their own unpinned posts;
+  admins pin, unpin and moderate.
+- `*_org_board_post_tags.sql` adds `org.board.post` (manager/ceo/admin by
+  default) so writing is no longer implied by reading, plus an optional `tag`
+  (`urgent`, `new`, or a role name) rendered as a badge on each message. The
+  insert/update/delete policies for authors now check `org.board.post`;
+  pinning still needs `org.board.manage`. Both rights appear in the «برد
+  سازمان» group of the access console.
 - `/org` (sidebar: «سازمان › برد») is the default organization page: overview
   KPIs (active staff, teams, today's lunch reservations, today's service
   orders, active configs) and the pinned/recent messages.
@@ -298,7 +304,8 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   `"Vazirmatn Soft" → Vazirmatn → sans-serif`. `public/fonts/portal-sans.*`
   stays on disk but is unused.
 - The capability is part of the permission matrix («برد سازمان» group), so the
-  owner console can grant or deny it per role/team/person.
+  owner console can grant or deny it per role/team/person (view, post and
+  manage are separate rows).
 
 ## Same-day lunch cutoff
 

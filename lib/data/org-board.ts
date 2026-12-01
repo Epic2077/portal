@@ -3,12 +3,14 @@ import "server-only";
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import { requireCapability } from "@/lib/auth/permissions";
 import { isMissingRelation } from "@/lib/data/errors";
+import { isOrgBoardTag, type OrgBoardTag } from "@/lib/org/tags";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type OrgBoardPost = {
   id: string;
   title: string;
   body: string;
+  tag: OrgBoardTag | null;
   isPinned: boolean;
   authorId: string;
   authorName: string;
@@ -35,6 +37,8 @@ export type OrgEvent = {
 export type OrgBoardData = {
   /** False until the org-board migration has been applied. */
   available: boolean;
+  /** True when the viewer may write new messages. */
+  canPost: boolean;
   /** True when the viewer may pin, unpin and delete other people's posts. */
   canManage: boolean;
   stats: OrgBoardStats;
@@ -56,6 +60,7 @@ type PostRow = {
   author_id: string;
   title: string;
   body: string;
+  tag?: string | null;
   is_pinned: boolean;
   created_at: string;
 };
@@ -100,6 +105,7 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
     activeConfigs: configs.count ?? 0,
   };
 
+  const canPost = access.scopes["org.board.post"] !== "none";
   const canManage = access.scopes["org.board.manage"] === "all";
 
   const nowIso = new Date().toISOString();
@@ -126,18 +132,33 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
       .slice(0, 4);
   }
 
-  const { data: rows, error } = await admin
+  const taggedResult = await admin
     .from("org_board_posts")
-    .select("id, author_id, title, body, is_pinned, created_at")
+    .select("id, author_id, title, body, tag, is_pinned, created_at")
     .order("is_pinned", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(POST_LIMIT);
+
+  // Until the tags migration lands the column is missing; keep the board up
+  // and simply render messages without a tag.
+  const postsResult =
+    taggedResult.error?.code === "42703"
+      ? await admin
+          .from("org_board_posts")
+          .select("id, author_id, title, body, is_pinned, created_at")
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(POST_LIMIT)
+      : taggedResult;
+
+  const { data: rows, error } = postsResult;
 
   // Degrade gracefully until the migration is applied.
   if (error) {
     if (isMissingRelation(error)) {
       return {
         available: false,
+        canPost,
         canManage,
         stats,
         pinned: [],
@@ -168,6 +189,7 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
     id: post.id,
     title: post.title,
     body: post.body,
+    tag: isOrgBoardTag(post.tag) ? post.tag : null,
     isPinned: post.is_pinned,
     authorId: post.author_id,
     authorName: authorNames.get(post.author_id) ?? "همکار",
@@ -177,6 +199,7 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
 
   return {
     available: true,
+    canPost,
     canManage,
     stats,
     pinned: mapped.filter((post) => post.isPinned),

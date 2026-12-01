@@ -481,6 +481,7 @@ export type Database = {
           author_id: string;
           title: string;
           body: string;
+          tag: string | null;
           is_pinned: boolean;
           pinned_at: string | null;
           pinned_by: string | null;
@@ -492,6 +493,7 @@ export type Database = {
           author_id: string;
           title: string;
           body: string;
+          tag?: string | null;
           is_pinned?: boolean;
           pinned_at?: string | null;
           pinned_by?: string | null;
@@ -501,6 +503,7 @@ export type Database = {
         Update: {
           title?: string;
           body?: string;
+          tag?: string | null;
           is_pinned?: boolean;
           pinned_at?: string | null;
           pinned_by?: string | null;

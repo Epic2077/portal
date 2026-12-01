@@ -75,6 +75,8 @@ Order matters:
 18. `*_lunch_daily_scoped_reservations.sql` — `/admin/daily` reservations use
     `reports.lunch` (scoped inserts/deletes via `can_view_user`); guests stay
     `lunch.manage`
+19. `*_org_board_post_tags.sql` — `org.board.post` gates writing on `/org`,
+    `org_board_posts.tag` powers the message tags (urgent/new/roles)
 
 ## 3. Create employee accounts
 
@@ -104,13 +106,13 @@ password change on next login.
 
 ## 4. Roles
 
-| role       | default access                                               |
-| ---------- | ------------------------------------------------------------ |
-| `employee` | lunch, services, config and directory sections + own records |
-| `manager`  | + team reports, team activity and team user list (`team`)    |
-| `ceo`      | + read-only reports and user list for the whole company      |
-| `admin`    | + `/admin/menu`, `/admin/services` and the day list          |
-| `owner`    | everything, including users and the access console           |
+| role       | default access                                                       |
+| ---------- | -------------------------------------------------------------------- |
+| `employee` | lunch, services, config and directory sections + own records         |
+| `manager`  | + team reports, team activity, team user list (`team`) and board posts |
+| `ceo`      | + read-only reports/user list for the whole company and board posts  |
+| `admin`    | + `/admin/menu`, `/admin/services`, the day list and board moderation |
+| `owner`    | everything, including users and the access console                   |
 
 Authorization lives in `auth.users.raw_app_meta_data.role` (mirrored on
 `profiles.role`). Only the service role can change it, which is why role

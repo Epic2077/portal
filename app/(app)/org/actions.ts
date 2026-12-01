@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { AdminFormState } from "@/lib/admin/types";
 import { requireCapability } from "@/lib/auth/permissions";
+import { isOrgBoardTag } from "@/lib/org/tags";
 import { createClient } from "@/lib/supabase/server";
 
 function field(formData: FormData, name: string, maxLength: number): string {
@@ -21,10 +22,12 @@ export async function createOrgPost(
   _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
-  const access = await requireCapability("org.board.view");
+  const access = await requireCapability("org.board.post");
 
   const title = field(formData, "title", 120);
   const body = field(formData, "body", 4000);
+  const rawTag = field(formData, "tag", 20);
+  const tag = isOrgBoardTag(rawTag) ? rawTag : null;
 
   if (title.length < 2) {
     return { error: "عنوان پیام باید حداقل ۲ نویسه باشد." };
@@ -34,11 +37,16 @@ export async function createOrgPost(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("org_board_posts").insert({
-    author_id: access.userId,
-    title,
-    body,
-  });
+  const base = { author_id: access.userId, title, body };
+  const first = tag
+    ? await supabase.from("org_board_posts").insert({ ...base, tag })
+    : await supabase.from("org_board_posts").insert(base);
+
+  // Before the tags migration the column is missing; retry without it.
+  const { error } =
+    first.error?.code === "42703" && tag
+      ? await supabase.from("org_board_posts").insert(base)
+      : first;
 
   if (error) {
     console.error("createOrgPost failed", error);

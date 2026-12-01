@@ -121,7 +121,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | ناهار (lunch booking)       | `/(app)/?tab=lunch`                   | `lunch.view`                           | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                   |
 | سرویس‌ها (coffee, tea, …)   | `/(app)/?tab=services`                | `services.view`                        | `lib/data/services.ts` → `lib/services/actions.ts`             |
 | کانفیگ (V2Ray)              | `/(app)/?tab=config`                  | `config.view`                          | `lib/data/digital.ts` → `lib/digital/actions.ts`               |
-| برد سازمان                  | `/org`                                | `org.board.view` / `org.board.manage`  | `lib/data/org-board.ts` → `app/(app)/org/actions.ts`           |
+| برد سازمان                  | `/org`                                | `org.board.view` / `org.board.post` / `org.board.manage` | `lib/data/org-board.ts` → `app/(app)/org/actions.ts`           |
 | همکاران (directory)         | `/directory`                          | `directory.view`                       | `lib/data/directory.ts`                                        |
 | گزارش ناهار                 | `/admin`                              | `reports.lunch`                        | `lib/data/admin-report.ts`                                     |
 | لیست روز + رزرو برای دیگران | `/admin/daily`, `/admin/daily/export` | `lunch.manage`                         | `lib/data/admin-daily.ts` → `app/(app)/admin/daily/actions.ts` |
