@@ -4,7 +4,7 @@ import {
   deleteOrgEvent,
   saveOrgEvent,
   setMainOrgEvent,
-} from "@/app/(app)/admin/events/actions";
+} from "@/app/[org]/admin/events/actions";
 import { AdminForm } from "@/components/admin/admin-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ShamsiDatePicker } from "@/components/shared/shamsi-date-picker";

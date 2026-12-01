@@ -324,6 +324,65 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   with `isBeforeTehranHour(11)`; after 11:00 the reserve button is disabled and
   the page explains why.
 
+## Organizations — Phase 0 foundation (parts 1–2)
+
+- `*_organizations_foundation.sql` adds `organizations`, `organization_members`
+  and `organization_invites`, backfills «کوروش پارس» (`kourosh-pars`) and one
+  membership per profile (role, department, employee code, active/suspended).
+- `current_organization_id()` reads the server-set `x-organization-id` header
+  and validates membership; without the header it falls back to the caller's
+  **single** active membership so the pre-refactor app keeps working. Also adds
+  `is_org_member`, `org_role`, `org_capability_scope` and `my_organizations()`.
+- The SQL role now comes from `organization_members` (JWT `app_metadata.role`
+  is only a transitional fallback). `/admin/users` role/department/active
+  changes and `scripts/provision-employees.mjs` keep the membership row in sync;
+  the script gained `--org <slug>` (default `kourosh-pars`).
+- New capabilities `org.manage`, `org.members.invite`, `org.members.manage`
+  (and the platform-level `org.create` catalogue row, granted to nobody) appear
+  in the «سازمان و اعضا» group of the access console.
+- `*_organizations_tenant_scoping.sql` adds `organization_id` to departments,
+  app settings, menus/overrides, reservations/guests, services/orders, digital
+  settings/quotas/configs, access categories/grants and board/events; composite
+  keys, per-org indexes and a guard trigger that fills (and locks) the org.
+  Resolvers (`effective_scope`, `can_view_user`, `can_reserve`,
+  `prepare_service_order`, `set_role_grants`, `set_main_org_event`, …) and every
+  RLS policy now resolve inside `current_organization_id()`; category-scoped
+  visibility is preserved.
+- App groundwork: `createClient(organizationId)` sends the validated
+  `x-organization-id` header, `getMyAccessForOrg` / `requireOrgCapability` /
+  `requireOrgFullCapability` resolve per org, and `lib/auth/active-org.ts`
+  (`listMyOrganizations`, `getActiveOrganization`, `requireActiveOrganization`)
+  backs the `[org]` layout.
+- `*_organization_creation.sql` adds the `organizations.plan` column and the
+  `create_organization(name, slug)` RPC: any signed-in user gets **one free
+  organization** (owner membership, seeded settings/categories/role matrix),
+  gated by `can_create_organization()`.
+- `*_organization_default_org.sql` marks «کوروش پارس» as the default tenant
+  (`organizations.is_default`, unique and locked against end-user updates): `/`
+  opens it for members, the switcher and `/orgs` flag it first, profiles created
+  after the foundation backfill are backstopped into it, and
+  `create_organization()` no longer copies category-level role grants that point
+  at the template org's categories.
+- `*_organization_invites_flow.sql` plus `/[org]/admin/members` and
+  `/join/[token]`: invite links store only an md5 digest and are shown once;
+  acceptance enforces expiry, max uses and optional email binding, while
+  `org.members.manage` covers role changes, suspension and removal (owners are
+  protected and self-edits are blocked).
+- `*_fix_current_organization_id.sql`: the single-membership fallback called
+  `min(uuid)`, which Postgres has no aggregate for, so every header-less request
+  (the `/` redirect and `/orgs`) errored and the picker looked empty.
+  `listMyOrganizations` now logs RPC failures and falls back to reading
+  `organizations` + `my_organization_by_slug()` so the picker keeps working
+  before the migration is applied.
+- The authenticated tree moved to `app/[org]/` with `/` → the default org
+  (`kourosh-pars`), else the first active org, else `/orgs`; `proxy.ts` resolves
+  the slug and stamps the tenant headers,
+  `createClient()` forwards them, links/revalidation use `x-org-slug`, and the
+  sidebar header uses a shadcn-style org switcher. `/orgs` lists memberships and
+  hosts the create form.
+- Pending in Phase 0: the org settings page (name/slug display and
+  logo/background branding) and org-scoping the remaining service-role reads.
+
 ## Follow-ups
 
 1. Optional: reservation history instead of hard deletes (audit trail).

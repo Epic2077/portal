@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import type { AdminFormState } from "@/lib/admin/types";
+import { revalidateOrg } from "@/lib/auth/org-path";
 import { requireCapability } from "@/lib/auth/permissions";
 import { provisionConfig } from "@/lib/digital/provision";
 
@@ -24,7 +23,6 @@ export async function createMyConfig(
     return { error: result.message };
   }
 
-  revalidatePath("/");
-  revalidatePath("/admin/config");
+  await revalidateOrg();
   return { ok: `کانفیگ «${result.email}» ساخته شد.` };
 }

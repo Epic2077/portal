@@ -77,6 +77,29 @@ Order matters:
     `lunch.manage`
 19. `*_org_board_post_tags.sql` — `org.board.post` gates writing on `/org`,
     `org_board_posts.tag` powers the message tags (urgent/new/roles)
+20. `*_organizations_foundation.sql` — organizations, memberships and invite
+    links; «کوروش پارس» backfill; `current_organization_id()` and org roles;
+    `org.manage` / `org.members.invite` / `org.members.manage` (and the
+    platform-level `org.create` catalogue row)
+21. `*_organizations_tenant_scoping.sql` — `organization_id` on every tenant
+    table, per-org keys/indexes and the `set_row_organization()` guard; org-aware
+    resolvers (`effective_scope`, `can_view_user`, `can_reserve`, …) and the full
+    RLS rewrite; `my_organization_by_slug()`
+22. `*_organization_creation.sql` — the `organizations.plan` column, the
+    `create_organization()` RPC (owner membership + seeded settings/categories/
+    role matrix), the one-free-org-per-user quota (`can_create_organization`)
+    and the removal of the `org.create` capability
+23. `*_organization_default_org.sql` — `organizations.is_default` (unique,
+    locked for end users), a membership backstop for profiles created after the
+    foundation backfill, `create_organization()` without cross-org category
+    grants, and `my_organizations()` flagged/sorted by the default tenant
+24. `*_organization_invites_flow.sql` — `create_organization_invite`,
+    `preview_organization_invite`, `accept_organization_invite` and
+    `revoke_organization_invite`; only the md5 digest of a token is stored,
+    so the raw link is shown once and cannot be recovered from the database
+25. `*_fix_current_organization_id.sql` — the header-less fallback used
+    `min(uuid)` (no such Postgres aggregate), which made `/` and `/orgs` fail;
+    it now counts the memberships and then reads the single row
 
 ## 3. Create employee accounts
 
@@ -102,7 +125,8 @@ npm run seed:employees
 
 Re-running the script is safe (it updates existing accounts).
 Use `-- --reset-password` to reset passwords to the CSV value and force a
-password change on next login.
+password change on next login. Use `-- --org <slug>` (default `kourosh-pars`)
+to choose which organization the memberships are written to.
 
 ## 4. Roles
 
@@ -111,8 +135,51 @@ password change on next login.
 | `employee` | lunch, services, config and directory sections + own records         |
 | `manager`  | + team reports, team activity, team user list (`team`) and board posts |
 | `ceo`      | + read-only reports/user list for the whole company and board posts  |
-| `admin`    | + `/admin/menu`, `/admin/services`, the day list and board moderation |
-| `owner`    | everything, including users and the access console                   |
+| `admin`    | + `/admin/menu`, `/admin/services`, the day list, board moderation and member invites |
+| `owner`    | everything, including users, the access console and org settings     |
+
+Role is now read from the caller's `organization_members` row (Phase 0). The
+legacy `profiles.role` / `app_metadata.role` are kept in sync and only used as a
+transitional fallback for accounts that have no membership row yet.
+
+### Organizations (Phase 0 foundation)
+
+- `organizations` (slug, name, status, `settings` jsonb for branding),
+  `organization_members` (per-org role, department, seat status) and
+  `organization_invites` (hashed, expiring invite tokens).
+- Today's data is backfilled into the org `kourosh-pars` / «کوروش پارس» — one
+  membership per profile, owner preserved.
+- `current_organization_id()` reads the server-set `x-organization-id` header
+  and validates membership. Until the app sends the header it falls back to the
+  caller's **single** active membership; with two memberships the header is
+  mandatory (queries return nothing without it).
+- Every tenant table carries `organization_id` with a guard trigger: inserts
+  default to the current org (or the only active org for service-role writes),
+  updates can never move a row between orgs.
+- Resolvers run inside one org: `effective_scope` fails closed without an active
+  membership, role/team/manager grants are org-filtered, and `can_view_user`
+  only sees people with a membership in the current org.
+- `my_organization_by_slug(text)` resolves the `[org]` route segment without a
+  header; `my_organizations()` feeds the switcher, `is_org_member`, `org_role`
+  and `org_capability_scope` back the guards.
+- **Self-service orgs:** any signed-in user can create **one free**
+  organization (`create_organization(name, slug)`). The creator becomes its
+  owner; the new org gets its `app_settings`, `digital_settings`, data
+  categories and role matrix seeded (from «کوروش پارس»), so it is usable
+  immediately. `can_create_organization()` drives the picker.
+- **Default tenant:** «کوروش پارس» carries `organizations.is_default` (unique,
+  and locked against end-user updates by a trigger). `/` opens it whenever the
+  caller is a member, the switcher and `/orgs` flag it first, and profiles
+  created after the backfill are added to it so nobody is organization-less.
+- **Invites:** `/[org]/admin/members` creates hashed, expiring invite links
+  (`org.members.invite`) and manages member role/status (`org.members.manage`).
+  Only an md5 digest is stored, the raw token is shown once, and
+  `/join/[token]` accepts it — email-bound when set, with expiry and max-uses
+  enforced. Signed-out visitors round-trip through `/login?next=/join/…`.
+- Routes are tenant-scoped: `/` → the default org (else the first active org,
+  else `/orgs`), `/[org]` (home tabs), `/[org]/directory`, `/[org]/admin/...`;
+  the sidebar header has the org switcher.
+- New capabilities: `org.manage`, `org.members.invite`, `org.members.manage`.
 
 Authorization lives in `auth.users.raw_app_meta_data.role` (mirrored on
 `profiles.role`). Only the service role can change it, which is why role

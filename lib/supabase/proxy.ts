@@ -6,6 +6,16 @@ import type { Database } from "./types";
 
 const SESSION_CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 
+/** Top-level segments that are routes, not organization slugs. */
+const ORG_RESERVED_SEGMENTS = new Set([
+  "login",
+  "change-password",
+  "auth",
+  "orgs",
+  "join",
+  "api",
+]);
+
 function copySessionState(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => to.cookies.set(cookie));
   for (const header of SESSION_CACHE_HEADERS) {
@@ -71,6 +81,22 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/";
     url.search = "";
     return copySessionState(response, NextResponse.redirect(url));
+  }
+
+  // Tenant context: resolve the first URL segment to one of the caller's orgs
+  // and stamp the validated id/slug on the request. Server Components, Server
+  // Actions and route handlers read these headers; the browser never sets them.
+  const orgSlug = pathname.split("/")[1] ?? "";
+  if (claims && orgSlug && !ORG_RESERVED_SEGMENTS.has(orgSlug)) {
+    const { data: orgs } = await supabase.rpc("my_organization_by_slug", {
+      p_slug: orgSlug,
+    });
+    const org = orgs?.[0];
+    if (org && org.status === "active") {
+      request.headers.set("x-organization-id", org.id);
+      request.headers.set("x-org-slug", org.slug);
+      response = copySessionState(response, NextResponse.next({ request }));
+    }
   }
 
   return response;

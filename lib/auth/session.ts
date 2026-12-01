@@ -12,6 +12,9 @@ export type SessionClaims = {
   sub: string;
   email?: string | null;
   role?: string | null;
+  /** `user_metadata` mirrors at provisioning time; handy outside the org shell. */
+  fullName?: string | null;
+  avatarUrl?: string | null;
 };
 
 export const getClaims = cache(async (): Promise<SessionClaims | null> => {
@@ -26,11 +29,16 @@ export const getClaims = cache(async (): Promise<SessionClaims | null> => {
   // `claims.role` is the Postgres role (always "authenticated"); the app role
   // lives in app_metadata and is only written by the service role.
   const appRole = claims.app_metadata?.role;
+  const metadata = claims.user_metadata ?? {};
 
   return {
     sub: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     role: typeof appRole === "string" ? appRole : null,
+    fullName:
+      typeof metadata.full_name === "string" ? metadata.full_name : null,
+    avatarUrl:
+      typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
   };
 });
 

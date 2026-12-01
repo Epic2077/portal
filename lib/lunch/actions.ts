@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import { requireCapability } from "@/lib/auth/permissions";
+import { revalidateOrg } from "@/lib/auth/org-path";
 import { createClient } from "@/lib/supabase/server";
 
 export type ReservationActionResult =
@@ -57,6 +56,6 @@ export async function toggleReservation(input: {
     }
   }
 
-  revalidatePath("/");
+  await revalidateOrg();
   return { ok: true };
 }

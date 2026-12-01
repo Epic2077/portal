@@ -2,6 +2,7 @@ import "server-only";
 
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import { requireCapability } from "@/lib/auth/permissions";
+import { currentOrganizationId } from "@/lib/auth/org-path";
 import { isMissingRelation } from "@/lib/data/errors";
 import { isOrgBoardTag, type OrgBoardTag } from "@/lib/org/tags";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -77,23 +78,53 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
   const admin = createAdminClient();
   const today = getTodayIsoDate();
 
+  const canPost = access.scopes["org.board.post"] !== "none";
+  const canManage = access.scopes["org.board.manage"] === "all";
+  const orgId = await currentOrganizationId();
+
+  if (!orgId) {
+    return {
+      available: false,
+      canPost,
+      canManage,
+      stats: {
+        employees: 0,
+        teams: 0,
+        lunchToday: 0,
+        ordersToday: 0,
+        activeConfigs: 0,
+      },
+      pinned: [],
+      posts: [],
+      eventsAvailable: false,
+      events: { main: null, others: [] },
+    };
+  }
+
   const [employees, teams, lunch, orders, configs] = await Promise.all([
     admin
-      .from("profiles")
+      .from("organization_members")
+      .select("user_id", { count: "exact", head: true })
+      .eq("organization_id", orgId)
+      .eq("status", "active"),
+    admin
+      .from("departments")
       .select("id", { count: "exact", head: true })
-      .eq("is_active", true),
-    admin.from("departments").select("id", { count: "exact", head: true }),
+      .eq("organization_id", orgId),
     admin
       .from("lunch_reservations")
       .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId)
       .eq("service_date", today),
     admin
       .from("service_orders")
       .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId)
       .eq("service_date", today),
     admin
       .from("v2ray_configs")
       .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId)
       .eq("status", "active"),
   ]);
 
@@ -105,13 +136,11 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
     activeConfigs: configs.count ?? 0,
   };
 
-  const canPost = access.scopes["org.board.post"] !== "none";
-  const canManage = access.scopes["org.board.manage"] === "all";
-
   const nowIso = new Date().toISOString();
   const { data: eventRows, error: eventError } = await admin
     .from("org_events")
     .select("id, title, description, starts_at, is_main")
+    .eq("organization_id", orgId)
     .order("starts_at", { ascending: true });
 
   const eventsAvailable = !eventError || !isMissingRelation(eventError);
@@ -135,6 +164,7 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
   const taggedResult = await admin
     .from("org_board_posts")
     .select("id, author_id, title, body, tag, is_pinned, created_at")
+    .eq("organization_id", orgId)
     .order("is_pinned", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(POST_LIMIT);
@@ -146,6 +176,7 @@ export async function getOrgBoard(): Promise<OrgBoardData> {
       ? await admin
           .from("org_board_posts")
           .select("id, author_id, title, body, is_pinned, created_at")
+          .eq("organization_id", orgId)
           .order("is_pinned", { ascending: false })
           .order("created_at", { ascending: false })
           .limit(POST_LIMIT)

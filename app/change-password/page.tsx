@@ -14,7 +14,7 @@ export default function ChangePasswordPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/30 px-4 py-10">
       <div className="w-full max-w-sm rounded-2xl border bg-background p-6 shadow-sm sm:p-8">
         <div className="mb-6 space-y-1 text-center">
-          <p className="text-lg font-bold text-primary">کوروش پارس</p>
+          <p className="text-lg font-bold text-primary">پورتال سازمانی</p>
           <h1 className="text-base font-semibold">تغییر رمز عبور</h1>
           <p className="text-xs text-muted-foreground">
             برای امنیت حساب، پیش از ادامه رمز عبور اولیه را تغییر دهید.

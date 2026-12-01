@@ -57,6 +57,7 @@ export type Database = {
       };
       app_settings: {
         Row: {
+          organization_id: string;
           id: number;
           price_per_day_irt: number;
           min_lead_days: number;
@@ -66,6 +67,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: number;
           price_per_day_irt?: number;
           min_lead_days?: number;
@@ -75,6 +77,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           price_per_day_irt?: number;
           min_lead_days?: number;
           max_advance_days?: number;
@@ -86,6 +89,7 @@ export type Database = {
       };
       weekly_menu: {
         Row: {
+          organization_id: string;
           weekday: number;
           main_dish: string;
           side_or_drink: string | null;
@@ -95,6 +99,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           weekday: number;
           main_dish: string;
           side_or_drink?: string | null;
@@ -104,6 +109,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           main_dish?: string;
           side_or_drink?: string | null;
           tag?: string | null;
@@ -115,6 +121,7 @@ export type Database = {
       };
       menu_overrides: {
         Row: {
+          organization_id: string;
           service_date: string;
           main_dish: string | null;
           side_or_drink: string | null;
@@ -124,6 +131,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           service_date: string;
           main_dish?: string | null;
           side_or_drink?: string | null;
@@ -133,6 +141,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           main_dish?: string | null;
           side_or_drink?: string | null;
           tag?: string | null;
@@ -144,6 +153,7 @@ export type Database = {
       };
       lunch_reservations: {
         Row: {
+          organization_id: string;
           id: string;
           user_id: string;
           service_date: string;
@@ -151,6 +161,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           user_id: string;
           service_date: string;
@@ -158,6 +169,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
+          organization_id?: string;
           service_date?: string;
           price_irt?: number;
         };
@@ -165,6 +177,7 @@ export type Database = {
       };
       lunch_guests: {
         Row: {
+          organization_id: string;
           id: string;
           service_date: string;
           name: string;
@@ -174,6 +187,7 @@ export type Database = {
           created_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           service_date: string;
           name: string;
@@ -183,6 +197,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
+          organization_id?: string;
           service_date?: string;
           name?: string;
           note?: string | null;
@@ -192,6 +207,7 @@ export type Database = {
       };
       services: {
         Row: {
+          organization_id: string;
           id: string;
           slug: string;
           name: string;
@@ -206,6 +222,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           slug: string;
           name: string;
@@ -220,6 +237,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           slug?: string;
           name?: string;
           unit_label?: string;
@@ -235,6 +253,7 @@ export type Database = {
       };
       service_orders: {
         Row: {
+          organization_id: string;
           id: string;
           user_id: string;
           service_id: string;
@@ -245,6 +264,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           user_id: string;
           service_id: string;
@@ -255,6 +275,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           service_date?: string;
           quantity?: number;
           unit_price_irt?: number;
@@ -264,6 +285,7 @@ export type Database = {
       };
       departments: {
         Row: {
+          organization_id: string;
           id: string;
           name: string;
           manager_id: string | null;
@@ -271,6 +293,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           name: string;
           manager_id?: string | null;
@@ -278,14 +301,128 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           name?: string;
           manager_id?: string | null;
           updated_at?: string;
         };
         Relationships: [];
       };
+      organizations: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          status: string;
+          plan: string;
+          is_default: boolean;
+          created_by: string | null;
+          settings: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          status?: string;
+          plan?: string;
+          is_default?: boolean;
+          created_by?: string | null;
+          settings?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          slug?: string;
+          name?: string;
+          status?: string;
+          plan?: string;
+          is_default?: boolean;
+          settings?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      organization_members: {
+        Row: {
+          organization_id: string;
+          user_id: string;
+          role: string;
+          status: string;
+          department_id: string | null;
+          employee_code: string | null;
+          joined_at: string | null;
+          invited_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          user_id: string;
+          role?: string;
+          status?: string;
+          department_id?: string | null;
+          employee_code?: string | null;
+          joined_at?: string | null;
+          invited_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          role?: string;
+          status?: string;
+          department_id?: string | null;
+          employee_code?: string | null;
+          joined_at?: string | null;
+          invited_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      organization_invites: {
+        Row: {
+          id: string;
+          organization_id: string;
+          token_hash: string;
+          role: string;
+          email: string | null;
+          employee_code: string | null;
+          max_uses: number;
+          uses: number;
+          expires_at: string;
+          revoked_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          token_hash: string;
+          role?: string;
+          email?: string | null;
+          employee_code?: string | null;
+          max_uses?: number;
+          uses?: number;
+          expires_at?: string;
+          revoked_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          role?: string;
+          email?: string | null;
+          employee_code?: string | null;
+          max_uses?: number;
+          uses?: number;
+          expires_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
       digital_settings: {
         Row: {
+          organization_id: string;
           id: number;
           self_service_enabled: boolean;
           default_inbound_ids: number[];
@@ -294,6 +431,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: number;
           self_service_enabled?: boolean;
           default_inbound_ids?: number[];
@@ -302,6 +440,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           self_service_enabled?: boolean;
           default_inbound_ids?: number[];
           manager_quota_cap?: number;
@@ -312,18 +451,21 @@ export type Database = {
       };
       v2ray_quotas: {
         Row: {
+          organization_id: string;
           user_id: string;
           max_configs: number;
           updated_by: string | null;
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           user_id: string;
           max_configs?: number;
           updated_by?: string | null;
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           max_configs?: number;
           updated_by?: string | null;
           updated_at?: string;
@@ -332,6 +474,7 @@ export type Database = {
       };
       v2ray_configs: {
         Row: {
+          organization_id: string;
           id: string;
           user_id: string;
           label: string;
@@ -349,6 +492,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           user_id: string;
           label: string;
@@ -366,6 +510,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           status?: "active" | "revoked" | "error";
           inbound_ids?: number[];
           error_message?: string | null;
@@ -401,6 +546,7 @@ export type Database = {
       };
       access_categories: {
         Row: {
+          organization_id: string;
           id: string;
           module: string;
           slug: string;
@@ -412,6 +558,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           module: string;
           slug: string;
@@ -423,6 +570,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           module?: string;
           slug?: string;
           name?: string;
@@ -435,6 +583,7 @@ export type Database = {
       };
       access_grants: {
         Row: {
+          organization_id: string;
           id: string;
           subject_type: "role" | "team" | "team_manager" | "user";
           role: "employee" | "manager" | "ceo" | "admin" | "owner" | null;
@@ -449,6 +598,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           subject_type: "role" | "team" | "team_manager" | "user";
           role?: "employee" | "manager" | "ceo" | "admin" | "owner" | null;
@@ -463,6 +613,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           subject_type?: "role" | "team" | "team_manager" | "user";
           role?: "employee" | "manager" | "ceo" | "admin" | "owner" | null;
           department_id?: string | null;
@@ -477,6 +628,7 @@ export type Database = {
       };
       org_board_posts: {
         Row: {
+          organization_id: string;
           id: string;
           author_id: string;
           title: string;
@@ -489,6 +641,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           author_id: string;
           title: string;
@@ -501,6 +654,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           title?: string;
           body?: string;
           tag?: string | null;
@@ -513,6 +667,7 @@ export type Database = {
       };
       org_events: {
         Row: {
+          organization_id: string;
           id: string;
           title: string;
           description: string | null;
@@ -523,6 +678,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          organization_id?: string;
           id?: string;
           title: string;
           description?: string | null;
@@ -533,6 +689,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          organization_id?: string;
           title?: string;
           description?: string | null;
           starts_at?: string;
@@ -563,6 +720,64 @@ export type Database = {
           category_id: string | null;
           scope: string;
         }[];
+      };
+      my_organizations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          slug: string;
+          name: string;
+          role: string;
+          status: string;
+          is_current: boolean;
+          is_default: boolean;
+        }[];
+      };
+      current_organization_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: string | null;
+      };
+      my_organization_by_slug: {
+        Args: { p_slug: string };
+        Returns: {
+          id: string;
+          slug: string;
+          name: string;
+          role: string;
+          status: string;
+          settings: Json;
+        }[];
+      };
+      can_create_organization: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      create_organization: {
+        Args: { p_name: string; p_slug: string };
+        Returns: Json;
+      };
+      create_organization_invite: {
+        Args: {
+          p_token: string;
+          p_role?: string;
+          p_email?: string | null;
+          p_employee_code?: string | null;
+          p_max_uses?: number;
+          p_expires_in_days?: number;
+        };
+        Returns: string;
+      };
+      preview_organization_invite: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
+      accept_organization_invite: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
+      revoke_organization_invite: {
+        Args: { p_id: string };
+        Returns: undefined;
       };
       effective_access_for: {
         Args: { p_user_id: string };
@@ -602,3 +817,5 @@ export type Database = {
     CompositeTypes: { [_ in never]: never };
   };
 };
+
+

@@ -5,10 +5,14 @@
  *   node --env-file=.env.local scripts/provision-employees.mjs
  *   node --env-file=.env.local scripts/provision-employees.mjs --file supabase/seed/employees.csv
  *   node --env-file=.env.local scripts/provision-employees.mjs --reset-password
+ *   node --env-file=.env.local scripts/provision-employees.mjs --org kourosh-pars
  *
  * Columns: username, full_name, employee_code, department, role, initial_password
  * Usernames may be Persian; the login email is synthesized as
  * emp-<employee_code>@<EMPLOYEE_EMAIL_DOMAIN> so Auth always stores ASCII.
+ *
+ * Every provisioned account is written to profiles (global identity) and to
+ * organization_members for --org (defaults to the first tenant, kourosh-pars).
  *
  * Requires SUPABASE_SERVICE_ROLE_KEY. Never run this in the browser.
  */
@@ -19,15 +23,18 @@ import { createClient } from "@supabase/supabase-js";
 
 const DEFAULT_FILE = "supabase/seed/employees.csv";
 const DEFAULT_DOMAIN = "staff.local";
+const DEFAULT_ORG = "kourosh-pars";
 
 function parseArgs(argv) {
-  const args = { file: DEFAULT_FILE, resetPassword: false };
+  const args = { file: DEFAULT_FILE, resetPassword: false, org: DEFAULT_ORG };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--reset-password") {
       args.resetPassword = true;
     } else if (arg === "--file") {
       args.file = argv[++i] ?? DEFAULT_FILE;
+    } else if (arg === "--org") {
+      args.org = argv[++i] ?? DEFAULT_ORG;
     }
   }
   return args;
@@ -142,6 +149,19 @@ async function main() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
+  const { data: organization, error: orgError } = await admin
+    .from("organizations")
+    .select("id, slug")
+    .eq("slug", args.org)
+    .maybeSingle();
+
+  if (orgError || !organization) {
+    console.error(
+      `Organization "${args.org}" was not found. Apply the organizations migration first or pass --org <slug>.`,
+    );
+    process.exit(1);
+  }
+
   const existing = await loadExistingUsers(admin);
   const summary = { created: 0, updated: 0, skipped: 0 };
 
@@ -169,7 +189,9 @@ async function main() {
     }
 
     const email = emailFor(row.employee_code, domain);
-    const role = ["employee", "manager", "admin", "owner"].includes(row.role)
+    const role = ["employee", "manager", "ceo", "admin", "owner"].includes(
+      row.role,
+    )
       ? row.role
       : "employee";
     const userMetadata = {
@@ -229,8 +251,50 @@ async function main() {
 
       if (profileError) throw profileError;
 
+      // Resolve the team once so both profiles (legacy) and the membership see
+      // the same department.
+      let departmentId = null;
+      if (row.department) {
+        const { data: department } = await admin
+          .from("departments")
+          .select("id")
+          .eq("name", row.department)
+          .maybeSingle();
+        departmentId = department?.id ?? null;
+
+        if (departmentId) {
+          await admin
+            .from("profiles")
+            .update({ department_id: departmentId })
+            .eq("id", userId);
+        }
+      }
+
+      const { error: membershipError } = await admin
+        .from("organization_members")
+        .upsert(
+          {
+            organization_id: organization.id,
+            user_id: userId,
+            role,
+            status: "active",
+            department_id: departmentId,
+            employee_code: row.employee_code,
+          },
+          { onConflict: "organization_id,user_id" },
+        );
+
+      if (membershipError) throw membershipError;
+
+      await admin
+        .from("organization_members")
+        .update({ joined_at: new Date().toISOString() })
+        .eq("organization_id", organization.id)
+        .eq("user_id", userId)
+        .is("joined_at", null);
+
       console.log(
-        `${existingId ? "updated" : "created"}  ${row.username}  <${email}>  role=${role}`,
+        `${existingId ? "updated" : "created"}  ${row.username}  <${email}>  role=${role}  org=${organization.slug}`,
       );
     } catch (error) {
       summary.skipped++;

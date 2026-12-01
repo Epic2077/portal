@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireCapability } from "@/lib/auth/permissions";
+import { currentOrganizationId } from "@/lib/auth/org-path";
 import { toAppRole } from "@/lib/auth/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ProfileRole } from "@/lib/supabase/models";
@@ -52,6 +53,20 @@ export async function getDirectory({
 } = {}): Promise<DirectoryData> {
   const access = await requireCapability("directory.view");
   const admin = createAdminClient();
+  const orgId = await currentOrganizationId();
+
+  if (!orgId) {
+    return { q: "", teamNames: [], team: [], everyone: [], total: 0 };
+  }
+
+  const membersResult = await admin
+    .from("organization_members")
+    .select("user_id")
+    .eq("organization_id", orgId)
+    .eq("status", "active");
+  const memberIds = new Set(
+    (membersResult.data ?? []).map((row) => row.user_id),
+  );
 
   const primary = await admin
     .from("profiles")
@@ -85,6 +100,9 @@ export async function getDirectory({
   } else {
     throw new Error(`Failed to load directory: ${primary.error.message}`);
   }
+
+  // Only people with an active seat in this organization.
+  profiles = profiles.filter((profile) => memberIds.has(profile.id));
 
   // Phones live in auth metadata, not in profiles.
   const phones = new Map<string, string>();

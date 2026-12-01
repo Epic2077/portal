@@ -1,5 +1,6 @@
 import "server-only";
 
+import { currentOrganizationId } from "@/lib/auth/org-path";
 import type { Access } from "@/lib/auth/permissions";
 import { isMissingRelation } from "@/lib/data/errors";
 import { actorCanTarget, effectiveQuota } from "@/lib/data/digital";
@@ -48,12 +49,17 @@ export async function provisionConfig({
   }
 
   const admin = createAdminClient();
+  const orgId = await currentOrganizationId();
+  if (!orgId) {
+    return { ok: false, message: "سازمان فعال مشخص نیست؛ صفحه را دوباره باز کنید." };
+  }
 
   const [settingsResult, targetResult] = await Promise.all([
     admin
       .from("digital_settings")
       .select("self_service_enabled, default_inbound_ids")
       .eq("id", 1)
+      .eq("organization_id", orgId)
       .maybeSingle(),
     admin
       .from("profiles")
@@ -97,11 +103,13 @@ export async function provisionConfig({
     admin
       .from("v2ray_quotas")
       .select("max_configs")
+      .eq("organization_id", orgId)
       .eq("user_id", target.id)
       .maybeSingle(),
     admin
       .from("v2ray_configs")
       .select("email")
+      .eq("organization_id", orgId)
       .eq("user_id", target.id)
       .neq("status", "revoked"),
   ]);
@@ -199,6 +207,7 @@ export async function provisionConfig({
   const { data, error } = await admin
     .from("v2ray_configs")
     .insert({
+      organization_id: orgId,
       user_id: target.id,
       label: target.full_name,
       client_id: client.id,
@@ -231,10 +240,16 @@ export async function revokeConfigById(
   configId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const admin = createAdminClient();
+  const orgId = await currentOrganizationId();
+  if (!orgId) {
+    return { ok: false, message: "سازمان فعال مشخص نیست." };
+  }
+
   const { data: config, error } = await admin
     .from("v2ray_configs")
     .select("id, client_id, sub_id, email, inbound_ids, status")
     .eq("id", configId)
+    .eq("organization_id", orgId)
     .maybeSingle();
 
   if (error || !config) {
@@ -259,7 +274,8 @@ export async function revokeConfigById(
               ? panelError.message
               : "xui_delete_failed",
         })
-        .eq("id", config.id);
+        .eq("id", config.id)
+        .eq("organization_id", orgId);
     }
   }
 
@@ -269,7 +285,8 @@ export async function revokeConfigById(
       status: "revoked",
       revoked_at: new Date().toISOString(),
     })
-    .eq("id", config.id);
+    .eq("id", config.id)
+    .eq("organization_id", orgId);
 
   if (updateError) {
     return { ok: false, message: "لغو کانفیگ انجام نشد." };

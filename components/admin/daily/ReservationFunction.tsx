@@ -1,4 +1,4 @@
-import { setDailyReservation } from "@/app/(app)/admin/daily/actions";
+import { setDailyReservation } from "@/app/[org]/admin/daily/actions";
 import { AdminForm } from "../admin-form";
 import { ConfirmSubmit } from "../confirm-submit";
 import { DailyEmployee } from "@/lib/data/admin-daily";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -52,8 +52,11 @@ function resolveLockReason({
 
 export default function LunchDashboard({ data }: { data: LunchMonthData }) {
   const router = useRouter();
+  const pathname = usePathname();
   const isMobile = useIsMobile();
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const orgSlug = pathname.split("/")[1] ?? "";
+  const orgBase = orgSlug ? `/${orgSlug}` : "";
 
   // `null` means "let the first bookable day win", which keeps month
   // navigation from landing on a locked day.
@@ -194,7 +197,7 @@ export default function LunchDashboard({ data }: { data: LunchMonthData }) {
   const handleShiftMonth = (delta: number) => {
     const next = shiftPersianMonth(data.year, data.month, delta);
     setSelectedDay(null);
-    router.push(`/?y=${next.year}&m=${next.month}`);
+    router.push(`${orgBase}/?y=${next.year}&m=${next.month}`);
   };
 
   return (

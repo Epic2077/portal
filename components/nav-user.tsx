@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,9 +44,12 @@ export function NavUser({
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
+  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const initials = getInitials(user.name);
   const roleLabel = teamManager ? "مدیر تیم" : ROLE_LABELS[toAppRole(role)];
+  const orgSlug = pathname.split("/")[1] ?? "";
+  const dashboardHref = orgSlug ? `/${orgSlug}` : "/";
 
   return (
     <SidebarMenu>
@@ -110,7 +113,7 @@ export function NavUser({
               <DropdownMenuItem
                 onClick={() => {
                   if (isMobile) setOpenMobile(false);
-                  router.push("/");
+                  router.push(dashboardHref);
                 }}
               >
                 <UserIcon />

@@ -1,7 +1,7 @@
 // app/tab-content.tsx
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { ConfigPanel } from "../digital/ConfigPanel";
@@ -30,6 +30,8 @@ export function TabContent({
   config: DigitalTabData | null;
 }) {
   const router = useRouter();
+  const orgSlug = usePathname().split("/")[1] ?? "";
+  const orgBase = orgSlug ? `/${orgSlug}` : "";
   // The tab is fully controlled by the `?tab=` search param: the server
   // renders it on every request, so a refresh keeps the same tab.
   const activeTab = initialTab;
@@ -46,8 +48,8 @@ export function TabContent({
       return;
     }
     params.set("tab", hash);
-    router.replace(`/?${params.toString()}`, { scroll: false });
-  }, [router]);
+    router.replace(`${orgBase}/?${params.toString()}`, { scroll: false });
+  }, [router, orgBase]);
 
   return (
     <div className="py-5">

@@ -46,15 +46,15 @@ const siteUrl = (() => {
   );
 })();
 
-const siteTitle = "Portal | پورتال";
+const siteTitle = "Portal | پورتال سازمانی";
 const siteDescription =
-  "پورتال سازمانی کوروش پارس: خدمات رفاهی و ناهار، بردهای کاری و وظایف تیمی، رویدادهای سازمان و گزارش‌های مدیریتی — همه در یک سامانه.";
+  "پورتال سازمانی: خدمات رفاهی و ناهار، بردهای کاری و رویدادها، همکاران و گزارش‌های مدیریتی — همه در یک سامانه.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: siteTitle,
   description: siteDescription,
-  applicationName: "پورتال کوروش پارس",
+  applicationName: "پورتال سازمانی",
   icons: {
     icon: [{ url: "/logo/logo.png", type: "image/png" }],
     shortcut: "/logo/logo.png",
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fa_IR",
-    siteName: "پورتال کوروش پارس",
+    siteName: "پورتال سازمانی",
     title: siteTitle,
     description: siteDescription,
     url: "/",
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
         url: "/logo/logo.png",
         width: 700,
         height: 724,
-        alt: "لوگوی کوروش پارس",
+        alt: "لوگوی پورتال",
       },
     ],
   },

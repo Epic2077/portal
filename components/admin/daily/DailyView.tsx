@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AutoRefresh } from "../auto-refresh";
 import { getDailyList } from "@/lib/data/admin-daily";
+import { orgBasePath } from "@/lib/auth/org-path";
 import { connection } from "next/server";
 import Link from "next/link";
 import { cn } from "cn";
@@ -20,7 +21,7 @@ import { AdminForm } from "../admin-form";
 import {
   addDailyGuest,
   removeDailyGuest,
-} from "@/app/(app)/admin/daily/actions";
+} from "@/app/[org]/admin/daily/actions";
 import { ConfirmSubmit } from "../confirm-submit";
 import { Input } from "@base-ui/react";
 
@@ -36,7 +37,8 @@ export default async function DailyView({
   const params = await searchParams;
   const date = typeof params.d === "string" ? params.d : null;
   const list = await getDailyList({ date });
-  const exportHref = `/admin/daily/export?d=${list.isoDate}`;
+  const base = await orgBasePath();
+  const exportHref = `${base}/admin/daily/export?d=${list.isoDate}`;
 
   return (
     <div className="space-y-6">
@@ -73,7 +75,7 @@ export default async function DailyView({
           return (
             <Link
               key={option.isoDate}
-              href={`/admin/daily?d=${option.isoDate}`}
+              href={`${base}/admin/daily?d=${option.isoDate}`}
               className={cn(
                 "rounded-lg border px-2.5 py-1.5 text-[11px] transition",
                 active

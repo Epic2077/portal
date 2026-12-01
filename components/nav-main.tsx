@@ -67,6 +67,10 @@ export function NavMain({
   const searchParams = useSearchParams();
   const { state, isMobile, setOpen, setOpenMobile } = useSidebar();
 
+  // Routes live under `/{org}`; tab links stay inside the current org.
+  const orgSlug = pathname.split("/")[1] ?? "";
+  const orgBase = orgSlug ? `/${orgSlug}` : "";
+
   // No hover tooltips inside the mobile sheet, and the sheet is always wide.
   const collapsed = state === "collapsed" && !isMobile;
 
@@ -85,11 +89,12 @@ export function NavMain({
       // "/page#section" links are cross-links to a section, not a tab.
       return hash ? false : pathname === target;
     }
-    return pathname === "/" && currentTab === subItem.slug;
+    return pathname === orgBase && currentTab === subItem.slug;
   };
 
-  // Tab links are real URLs (`/?tab=services`), so the selected tab survives
-  // a refresh. Lunch month params (`y`, `m`) are carried over when switching.
+  // Tab links are real URLs (`/{org}/?tab=services`), so the selected tab
+  // survives a refresh. Lunch month params (`y`, `m`) are carried over when
+  // switching.
   const hrefFor = (subItem: NavMainSubItem) => {
     if (subItem.url) {
       return subItem.url;
@@ -97,7 +102,7 @@ export function NavMain({
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", subItem.slug);
     const query = params.toString();
-    return query ? `/?${query}` : "/";
+    return query ? `${orgBase}/?${query}` : `${orgBase}/`;
   };
 
   if (collapsed) {

@@ -82,15 +82,38 @@ function hasAccessResolver(
 }
 
 /**
- * Effective access for the signed-in user, resolved in SQL so the app and the
- * RLS policies can never disagree. Falls back to the built-in defaults until
- * the layered-access migration has been applied.
+ * Effective access for the signed-in user in the current request context.
+ * `organizationId` switches the SQL resolution to that tenant; without it the
+ * database falls back to the caller's single membership (pre-refactor pages).
  */
-export const getMyAccess = cache(async (): Promise<Access> => {
+async function loadAccess(organizationId?: string): Promise<Access> {
   const profile = await getCurrentProfile();
-  const role = toAppRole(profile.role);
-  const departmentId = profile.department_id ?? null;
+  const supabase = await createClient(organizationId);
+
+  // The role is a property of the org membership. When the caller did not pass
+  // the org explicitly, resolve the request's active org from the header.
+  const resolvedOrgId =
+    organizationId ??
+    (await supabase.rpc("current_organization_id")).data ??
+    null;
+
+  let role = toAppRole(profile.role);
+  let departmentId = profile.department_id ?? null;
   const departmentName = profile.department ?? null;
+
+  if (resolvedOrgId) {
+    const { data: membership } = await supabase
+      .from("organization_members")
+      .select("role, department_id")
+      .eq("organization_id", resolvedOrgId)
+      .eq("user_id", profile.id)
+      .maybeSingle();
+
+    if (membership) {
+      role = toAppRole(membership.role);
+      departmentId = membership.department_id ?? departmentId;
+    }
+  }
 
   const base = {
     userId: profile.id,
@@ -117,7 +140,6 @@ export const getMyAccess = cache(async (): Promise<Access> => {
     };
   }
 
-  const supabase = await createClient();
   const [accessResult, departmentsResult] = await Promise.all([
     supabase.rpc("my_effective_access"),
     supabase.from("departments").select("id, name, manager_id"),
@@ -203,7 +225,27 @@ export const getMyAccess = cache(async (): Promise<Access> => {
     categoryScope: categoryScopeResolver(scopes, categoryScopes),
     source,
   };
-});
+}
+
+/** Access for the org resolved by the current `[org]` route. */
+export const getMyAccess = cache(async (): Promise<Access> => loadAccess());
+
+export const getMyAccessForOrg = cache(
+  async (organizationId: string): Promise<Access> =>
+    loadAccess(organizationId),
+);
+
+function isAllowed(
+  access: Access,
+  capability: Capability,
+  allowed: Scope[],
+): boolean {
+  const categoryAllowed = Object.values(
+    access.categoryScopes[capability] ?? {},
+  ).some((scope) => allowed.includes(scope));
+
+  return allowed.includes(access.scopes[capability]) || categoryAllowed;
+}
 
 export async function requireCapability(
   capability: Capability,
@@ -211,12 +253,24 @@ export async function requireCapability(
 ): Promise<Access> {
   const access = await getMyAccess();
   const allowed = options?.scopes ?? ["self", "team", "all"];
-  const categoryAllowed = Object.values(
-    access.categoryScopes[capability] ?? {},
-  ).some((scope) => allowed.includes(scope));
 
-  if (!allowed.includes(access.scopes[capability]) && !categoryAllowed) {
+  if (!isAllowed(access, capability, allowed)) {
     redirect("/");
+  }
+
+  return access;
+}
+
+export async function requireOrgCapability(
+  organizationId: string,
+  capability: Capability,
+  options?: { scopes?: Scope[] },
+): Promise<Access> {
+  const access = await getMyAccessForOrg(organizationId);
+  const allowed = options?.scopes ?? ["self", "team", "all"];
+
+  if (!isAllowed(access, capability, allowed)) {
+    redirect("/orgs");
   }
 
   return access;
@@ -226,6 +280,13 @@ export async function requireFullCapability(
   capability: Capability,
 ): Promise<Access> {
   return requireCapability(capability, { scopes: ["all"] });
+}
+
+export async function requireOrgFullCapability(
+  organizationId: string,
+  capability: Capability,
+): Promise<Access> {
+  return requireOrgCapability(organizationId, capability, { scopes: ["all"] });
 }
 
 /** True when the user may open any part of /admin. */

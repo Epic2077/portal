@@ -14,7 +14,7 @@ import {
   createOrgPost,
   deleteOrgPost,
   toggleOrgPostPin,
-} from "@/app/(app)/org/actions";
+} from "@/app/[org]/org/actions";
 import { AdminForm } from "@/components/admin/admin-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import KpiCard from "@/components/admin/daily/KPICard";

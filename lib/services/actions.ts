@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import { requireCapability } from "@/lib/auth/permissions";
+import { revalidateOrg } from "@/lib/auth/org-path";
 import { createClient } from "@/lib/supabase/server";
 
 export type ServicesActionResult =
@@ -86,7 +85,6 @@ export async function setServiceQuantity(input: {
     }
   }
 
-  revalidatePath("/");
-  revalidatePath("/admin/services");
+  await revalidateOrg();
   return { ok: true };
 }

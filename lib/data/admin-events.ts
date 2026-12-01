@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireFullCapability } from "@/lib/auth/permissions";
+import { currentOrganizationId } from "@/lib/auth/org-path";
 import { isMissingRelation } from "@/lib/data/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -28,9 +29,15 @@ export async function getAdminEvents(): Promise<AdminEventsData> {
   await requireFullCapability("org.events.manage");
 
   const admin = createAdminClient();
+  const orgId = await currentOrganizationId();
+  if (!orgId) {
+    return { available: false, events: [] };
+  }
+
   const { data, error } = await admin
     .from("org_events")
     .select("id, title, description, starts_at, is_main")
+    .eq("organization_id", orgId)
     .limit(200);
 
   if (error) {

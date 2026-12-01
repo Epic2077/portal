@@ -60,48 +60,59 @@ Before writing framework code, read the version-matched guide under
   redirects unauthenticated traffic to `/login`. Never use `getSession()` for
   authorization — it trusts the cookie.
 - **Blocking layouts opt out of instant rendering** with `export const instant = false`
-  (`app/(app)/layout.tsx`, `app/(app)/admin/layout.tsx`). Do not wrap the sidebar
-  in `<Suspense>` inside `SidebarProvider` — it caused a production hydration
-  mismatch.
+  (`app/[org]/layout.tsx`, `app/[org]/admin/layout.tsx`, `app/page.tsx`,
+  `app/orgs/page.tsx`). Do not wrap the sidebar in `<Suspense>` inside
+  `SidebarProvider` — it caused a production hydration mismatch.
+- **Tenant context comes from the URL.** `proxy.ts` resolves the first path
+  segment via `my_organization_by_slug()` and stamps `x-organization-id` /
+  `x-org-slug` on the request; `createClient()` forwards the id and
+  `lib/auth/active-org.ts` re-checks membership in the `[org]` layout (404).
+  Never trust a browser-supplied org id.
 - **Call `await connection()`** before reading `searchParams`, the clock, or
   anything time-dependent (every admin page and `lib/auth/session.ts` do this).
   Cache Components otherwise flags `new Date()` / `Date.now()` at prerender.
 - Stream slow, independent subtrees with `<Suspense>`; keep the shell server-rendered.
 - Auth/user reads are deduped per request with React `cache()` (`getClaims`,
   `getCurrentProfile`, `getMyAccess`) — never add a module-level memo.
-- Route handlers live in `app/**/route.ts` (`/admin/daily/export`,
-  `/admin/users/export`, `/auth/signout`).
+- Route handlers live in `app/**/route.ts` (`/[org]/admin/daily/export`,
+  `/[org]/admin/users/export`, `/auth/signout`).
 
 ## 4. Repository map
 
 ```
 app/
   layout.tsx                 root shell: <html lang="fa" dir="rtl">, fonts, toaster
-  (app)/layout.tsx           sidebar + header shell; loads profile + access
-  (app)/page.tsx             home tabs: lunch | services | config (?tab=)
-  (app)/org/                 organization board: pinned posts + overview
-  (app)/directory/           colleague directory
-  (app)/admin/               capability-gated area (layout redirects if none)
+  page.tsx                   `/` → default org, else first active, else `/orgs`
+  orgs/                      organization picker + one-free-org creation
+  [org]/layout.tsx           sidebar + header shell; resolves org + membership
+  [org]/page.tsx             home tabs: lunch | services | config (?tab=)
+  [org]/org/                 organization board: pinned posts + overview
+  [org]/directory/           colleague directory
+  [org]/admin/               capability-gated area (layout redirects if none)
     page.tsx                 lunch report (reports.lunch)
     menu/                    weekly menu, overrides, price/window (menu.manage)
     services/                service report + catalogue CRUD (services.manage)
     daily/                   day list + reserve for others (lunch.manage), /export
     team/                    team activity feed (team.activity)
     users/                   account CRUD (users.view / users.manage), /export
+    members/                 org members + invite links (org.members.*)
     permissions/             role matrix + categories; teams/[id]; people/[id]
     config/                  V2Ray admin (digital.manage)
     events/                  main/secondary org events (org.events.manage)
-  login/  change-password/   username/password auth, forced first-login change
+  join/[token]/              invite acceptance (signed-out → /login?next=…)
+  login/  change-password/   global username/password auth
   auth/signout/route.ts      clears the session for deactivated accounts
 components/
   app-sidebar.tsx            capability-driven nav (4 categories, Persian tags)
+  org-switcher.tsx           shadcn-style org switcher in the sidebar header
   nav-main.tsx  nav-user.tsx
   tabs/tab-content.tsx       employee tabs
   lunch/  services/  digital/  admin/   feature components
   shared/persian-calendar.tsx          Persian date helpers (client-safe)
   ui/                        shadcn primitives (single source for UI atoms)
 lib/
-  auth/     roles, scopes catalogue, permissions resolver, session, actions
+  auth/     roles, scopes catalogue, permissions resolver, session, actions,
+            active-org (org slug → membership for the `[org]` tree)
   data/     server-only Supabase loaders per module (no JSX)
   lunch/ services/ digital/  "use server" actions + module types
   supabase/ client (browser), server (RSC/actions), admin (service role),
@@ -116,21 +127,24 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 
 ### Feature modules
 
-| Module (UI)                 | Route / entry                         | Capability                             | Loader → actions                                               |
-| --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------------------------------- | --- | --------------- | --------------- | ------------------- | ---------------------------------------------------------------- |
-| ناهار (lunch booking)       | `/(app)/?tab=lunch`                   | `lunch.view`                           | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                   |
-| سرویس‌ها (coffee, tea, …)   | `/(app)/?tab=services`                | `services.view`                        | `lib/data/services.ts` → `lib/services/actions.ts`             |
-| کانفیگ (V2Ray)              | `/(app)/?tab=config`                  | `config.view`                          | `lib/data/digital.ts` → `lib/digital/actions.ts`               |
-| برد سازمان                  | `/org`                                | `org.board.view` / `org.board.post` / `org.board.manage` | `lib/data/org-board.ts` → `app/(app)/org/actions.ts`           |
-| همکاران (directory)         | `/directory`                          | `directory.view`                       | `lib/data/directory.ts`                                        |
-| گزارش ناهار                 | `/admin`                              | `reports.lunch`                        | `lib/data/admin-report.ts`                                     |
-| لیست روز + رزرو برای دیگران | `/admin/daily`, `/admin/daily/export` | `lunch.manage`                         | `lib/data/admin-daily.ts` → `app/(app)/admin/daily/actions.ts` |
-| منو و تنظیمات ناهار         | `/admin/menu`                         | `menu.manage`                          | `lib/data/admin-menu.ts` → page actions                        |
-| گزارش و مدیریت سرویس‌ها     | `/admin/services`                     | `reports.services` / `services.manage` | `lib/data/admin-services.ts` → page actions                    |
-| فعالیت تیم                  | `/admin/team`                         | `team.activity`                        | `lib/data/team-activity.ts`                                    |
-| کاربران                     | `/admin/users`, `/admin/users/export` | `users.view` / `users.manage`          | `lib/data/admin-users.ts` → page actions                       |
-| دسترسی‌ها، تیم‌ها، افراد    | `/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`  | `lib/data/admin-permissions.ts`                                |
-| کانفیگ‌ها (admin)           | `/admin/config`                       | `digital.manage`                       | `lib/data/digital.ts` → page actions                           |     | مدیریت رویدادها | `/admin/events` | `org.events.manage` | `lib/data/admin-events.ts` → `app/(app)/admin/events/actions.ts` |
+| Module (UI)                 | Route / entry                               | Capability                                                | Loader → actions                                                       |
+| --------------------------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ناهار (lunch booking)       | `/[org]/?tab=lunch`                         | `lunch.view`                                              | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                           |
+| سرویس‌ها (coffee, tea, …)   | `/[org]/?tab=services`                      | `services.view`                                           | `lib/data/services.ts` → `lib/services/actions.ts`                     |
+| کانفیگ (V2Ray)              | `/[org]/?tab=config`                        | `config.view`                                             | `lib/data/digital.ts` → `lib/digital/actions.ts`                       |
+| برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
+| همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
+| گزارش ناهار                 | `/[org]/admin`                              | `reports.lunch`                                           | `lib/data/admin-report.ts`                                             |
+| لیست روز + رزرو برای دیگران | `/[org]/admin/daily`, `…/export`            | `lunch.manage`                                            | `lib/data/admin-daily.ts` → `app/[org]/admin/daily/actions.ts`         |
+| منو و تنظیمات ناهار         | `/[org]/admin/menu`                         | `menu.manage`                                             | `lib/data/admin-menu.ts` → page actions                                |
+| گزارش و مدیریت سرویس‌ها     | `/[org]/admin/services`                     | `reports.services` / `services.manage`                    | `lib/data/admin-services.ts` → page actions                            |
+| فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
+| کاربران                     | `/[org]/admin/users`, `…/export`            | `users.view` / `users.manage`                             | `lib/data/admin-users.ts` → page actions                               |
+| اعضا و دعوت‌ها               | `/[org]/admin/members`                      | `org.members.manage` / `org.members.invite`               | `lib/data/admin-members.ts` → `app/[org]/admin/members/actions.ts`     |
+| پذیرش دعوت                  | `/join/[token]`                             | invite token holder                                       | `app/join/actions.ts` → `accept_organization_invite()`                 |
+| دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`                     | `lib/data/admin-permissions.ts`                                        |
+| کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
+| مدیریت رویدادها             | `/[org]/admin/events`                       | `org.events.manage`                                       | `lib/data/admin-events.ts` → `app/[org]/admin/events/actions.ts`       |
 
 ## 5. Auth & access model
 
@@ -151,6 +165,9 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 
 - Server guards: `getMyAccess()` (cached), `requireCapability`,
   `requireFullCapability`, `hasAnyAdminAccess` in `lib/auth/permissions.ts`.
+  Org routes use `getMyAccessForOrg(orgId)`, `requireOrgCapability` and
+  `requireOrgFullCapability`, and `requireActiveOrganization(slug)` from
+  `lib/auth/active-org.ts`.
 - **Every admin page and every admin server action re-checks its capability.**
   `app/(app)/admin/layout.tsx` only keeps capability-less users out of the area.
 - Hiding UI is never the control: RLS plus loader scoping (`lib/data/scope.ts`)
@@ -161,6 +178,18 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   scope via `access.categoryScope(capability, categoryId)`.
 - Role changes and password resets use the service-role key through server
   actions only — RLS cannot write `app_metadata`.
+- **Organizations (Phase 0, in progress):** `organizations`,
+  `organization_members` and `organization_invites` exist; «کوروش پارس» is
+  backfilled and flagged `is_default`, so `/` always opens it for members and
+  every tenant table carries `organization_id`, and the resolvers + RLS all
+  resolve inside the current org. Routes live under `app/[org]/`; the proxy
+  resolves the slug into the `x-organization-id`/`x-org-slug` request headers
+  (validated membership), and `createClient()` forwards them. Any signed-in user
+  can create one free org via `/orgs`. Members and invite links live at
+  `/[org]/admin/members` (`org.members.manage` / `org.members.invite`) and
+  `/join/[token]` accepts a hashed token (signed-out users round-trip through
+  `/login?next=…`). Still pending: the org settings/branding page and
+  org-scoping the remaining service-role reads.
 
 ## 6. Data & mutation conventions
 
@@ -218,8 +247,7 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 - Extend the SQL capability catalogue and default grants in the same migration,
   then mirror them in `lib/auth/scopes.ts`.
 - Keep `supabase/README.md`'s numbered migration order in sync — it lists every
-  applied migration up to `*_lunch_same_day_cutoff.sql`. Add a numbered entry
-  whenever you add a migration.
+  applied migration in order. Add a numbered entry whenever you add a migration.
 - `npm run db:types` writes `lib/supabase/types.generated.ts`, while the app
   imports `lib/supabase/types.ts`. Reconcile the path before regenerating, and
   keep `lib/supabase/models.ts` (app-facing types) aligned by hand.
@@ -257,7 +285,8 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   `authentication-with-cache-components.md`, `forms.md`, `environment-variables.md`).
 - Supabase/project intent: `plan.md` (what exists and why),
   `dashboard_plans.md` (roadmap), `supabase/README.md` (DB setup, roles, access).
-- **Planned, not built:** multi-organization tenancy and in-org chat are
-  specified in `dashboard_plans.md` §2 (Phase 0) and §7 (Phases 21–22). Until
-  Phase 0 lands, all tables and queries are single-tenant; do not add
-  `organization_id` piecemeal — follow that plan in one migration set.
+- **Phase 0 (in progress):** orgs, memberships, invites, tenant columns + RLS,
+  the `/[org]` route tree, the org switcher, `/orgs` and one-free-org creation
+  are in. Still pending: `/join/[token]`, members/settings (branding) pages and
+  org-scoping the last service-role reads. Do not add tenant tables without
+  `organization_id`.

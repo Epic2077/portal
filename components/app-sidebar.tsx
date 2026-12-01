@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import Link from "next/link";
 import {
   BarChart3Icon,
   Building2Icon,
@@ -16,6 +14,10 @@ import {
   type NavMainSubItem,
 } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
+import {
+  OrgSwitcher,
+  type OrgSwitcherOrg,
+} from "@/components/org-switcher";
 import {
   Sidebar,
   SidebarContent,
@@ -51,8 +53,10 @@ function buildNav(
   role: AppRole,
   scopes: ScopeMap,
   sections: SidebarSections,
+  orgSlug: string,
 ): NavMainItem[] {
   const nav: NavMainItem[] = [];
+  const orgPath = (path: string) => `/${orgSlug}${path}`;
 
   const orgItems: NavMainSubItem[] = [];
 
@@ -61,7 +65,7 @@ function buildNav(
       title: "برد",
       isActive: false,
       slug: "org-board",
-      url: "/org",
+      url: orgPath("/org"),
       tag: "پیام‌ها",
     });
   }
@@ -71,7 +75,7 @@ function buildNav(
       title: "همکاران",
       isActive: false,
       slug: "directory",
-      url: "/directory",
+      url: orgPath("/directory"),
       tag: "تماس",
     });
   }
@@ -135,14 +139,14 @@ function buildNav(
       title: "گزارش ناهار",
       isActive: false,
       slug: "admin-report",
-      url: "/admin",
+      url: orgPath("/admin"),
       tag: SCOPE_TAGS[lunchScope],
     });
     reportItems.push({
       title: "لیست روز ناهار",
       isActive: false,
       slug: "admin-daily",
-      url: "/admin/daily",
+      url: orgPath("/admin/daily"),
       tag: SCOPE_TAGS[lunchScope],
     });
   }
@@ -151,7 +155,7 @@ function buildNav(
       title: "گزارش سرویس‌ها",
       isActive: false,
       slug: "admin-services",
-      url: "/admin/services",
+      url: orgPath("/admin/services"),
       tag: SCOPE_TAGS[servicesScope],
     });
   }
@@ -160,7 +164,7 @@ function buildNav(
       title: "فعالیت تیم",
       isActive: false,
       slug: "admin-team",
-      url: "/admin/team",
+      url: orgPath("/admin/team"),
       tag: SCOPE_TAGS[scopes["team.activity"]],
     });
   }
@@ -184,7 +188,7 @@ function buildNav(
       title: "مدیریت منو",
       isActive: false,
       slug: "admin-menu",
-      url: "/admin/menu",
+      url: orgPath("/admin/menu"),
       tag: "تنظیمات",
     });
   }
@@ -194,7 +198,7 @@ function buildNav(
       title: "مدیریت سرویس‌ها",
       isActive: false,
       slug: "admin-services-manage",
-      url: "/admin/services#manage",
+      url: orgPath("/admin/services#manage"),
       tag: "سرویس‌ها",
     });
   }
@@ -204,7 +208,7 @@ function buildNav(
       title: "مدیریت کانفیگ‌ها",
       isActive: false,
       slug: "admin-config",
-      url: "/admin/config",
+      url: orgPath("/admin/config"),
       tag: SCOPE_TAGS[scopes["digital.manage"]],
     });
   }
@@ -214,7 +218,7 @@ function buildNav(
       title: "رویدادها",
       isActive: false,
       slug: "admin-events",
-      url: "/admin/events",
+      url: orgPath("/admin/events"),
       tag: "رویداد",
     });
   }
@@ -226,8 +230,21 @@ function buildNav(
       title: "کاربران و نقش‌ها",
       isActive: false,
       slug: "admin-users",
-      url: "/admin/users",
+      url: orgPath("/admin/users"),
       tag: SCOPE_TAGS[usersScope],
+    });
+  }
+
+  if (
+    scopes["org.members.manage"] !== "none" ||
+    scopes["org.members.invite"] !== "none"
+  ) {
+    adminItems.push({
+      title: "اعضا و دعوت‌ها",
+      isActive: false,
+      slug: "admin-members",
+      url: orgPath("/admin/members"),
+      tag: "اعضا",
     });
   }
 
@@ -239,7 +256,7 @@ function buildNav(
       title: "دسترسی‌ها و تیم‌ها",
       isActive: false,
       slug: "admin-permissions",
-      url: "/admin/permissions",
+      url: orgPath("/admin/permissions"),
       tag: "مالک",
     });
   }
@@ -265,6 +282,10 @@ export function AppSidebar({
   scopes,
   sections,
   teamManager,
+  orgSlug,
+  orgs,
+  currentOrg,
+  canCreateOrg,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   user: SidebarUser;
@@ -272,35 +293,25 @@ export function AppSidebar({
   scopes: ScopeMap;
   sections: SidebarSections;
   teamManager?: boolean;
+  orgSlug: string;
+  orgs: OrgSwitcherOrg[];
+  currentOrg: OrgSwitcherOrg;
+  canCreateOrg: boolean;
 }) {
   const appRole = toAppRole(role);
   const nav = React.useMemo(
-    () => buildNav(appRole, scopes, sections),
-    [appRole, scopes, sections],
+    () => buildNav(appRole, scopes, sections, orgSlug),
+    [appRole, scopes, sections, orgSlug],
   );
 
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <Link
-          href="/"
-          aria-label="کوروش پارس"
-          className="flex items-center gap-3 mx-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:justify-center"
-        >
-          <div className="bg-foreground p-1 border-border rounded-lg">
-            <Image
-              src="/logo/logo.png"
-              alt="کوروش پارس"
-              width={700}
-              height={724}
-              priority
-              className="h-8 w-auto shrink-0 object-contain"
-            />
-          </div>
-          <span className="text-base font-semibold text-primary group-data-[collapsible=icon]:hidden">
-            کوروش پارس
-          </span>
-        </Link>
+        <OrgSwitcher
+          orgs={orgs}
+          current={currentOrg}
+          canCreate={canCreateOrg}
+        />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={nav} />
