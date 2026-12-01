@@ -54,7 +54,10 @@ export type DailyList = {
   isOpen: boolean;
   /** New reservations are still accepted for this day. */
   canReserve: boolean;
+  /** The viewer can add or cancel reservations for the listed people. */
   canManage: boolean;
+  /** Guests stay with the full lunch.manage capability. */
+  canManageGuests: boolean;
   scope: Scope;
   priceIrt: number;
   employees: DailyEmployee[];
@@ -111,9 +114,12 @@ export async function getDailyList({
   const settings = settingsResult.data;
   const maxAdvance = settings?.max_advance_days ?? 14;
   const priceIrt = settings?.price_per_day_irt ?? 100_000;
-  // The lunch manager works on the current day's list, so today is part of the
-  // window, but new same-day reservations close at 11:00 Tehran.
-  const canManage = access.scopes["lunch.manage"] === "all";
+  // /admin/daily is the reservation console: anyone who can open it
+  // (reports.lunch) may reserve for their scope. Same-day service closes at
+  // 11:00 Tehran; guests stay with the full lunch.manage capability.
+  const canManage =
+    scope !== "none" || access.scopes["lunch.manage"] === "all";
+  const canManageGuests = access.scopes["lunch.manage"] === "all";
   const todayBookable = canManage && isBeforeTehranHour(11);
   const windowStart = todayIso;
   const windowEnd = addDaysToIsoDate(todayIso, maxAdvance);
@@ -237,6 +243,7 @@ export async function getDailyList({
     isOpen: selected?.isOpen ?? false,
     canReserve: selected?.canReserve ?? false,
     canManage,
+    canManageGuests,
     scope,
     priceIrt,
     employees,

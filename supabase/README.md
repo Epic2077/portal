@@ -72,6 +72,9 @@ Order matters:
     upcoming ones) and the `set_main_org_event(uuid)` RPC
 17. `*_lunch_same_day_cutoff.sql` — `before_lunch_cutoff()` closes same-day
     reservations at 11:00 Tehran for everyone, including `lunch.manage`
+18. `*_lunch_daily_scoped_reservations.sql` — `/admin/daily` reservations use
+    `reports.lunch` (scoped inserts/deletes via `can_view_user`); guests stay
+    `lunch.manage`
 
 ## 3. Create employee accounts
 
@@ -235,11 +238,13 @@ Encoded in `public.can_reserve(date)` and mirrored in the UI:
 - only when a menu exists (override row or enabled weekly row)
 - cancelling is allowed from today onward
 
-`lunch.manage` is the one exception to the lead time: managers (and anyone
-granted that capability) may still book **today** until 11:00 Tehran, enforced
-by `public.can_manage_reservation_day(date)` and `public.before_lunch_cutoff()`.
-After 11:00 today closes for everyone and the `min_lead_days` window applies.
-Adding a guest for today follows the same cutoff.
+`/admin/daily` is the exception to the lead time: anyone who can open it
+(`reports.lunch`, including `lunch.manage`) may add or cancel meals for the
+people in their scope **today** until 11:00 Tehran, enforced by
+`public.can_manage_reservation_day(date)` and `public.before_lunch_cutoff()`.
+After 11:00 today closes and the `min_lead_days` window applies again. The
+employee home tab stays `min_lead_days`-only for everyone; guests stay
+`lunch.manage`-only and share the same cutoff.
 
 Tune the window without deploying:
 

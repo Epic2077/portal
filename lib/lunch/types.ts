@@ -4,8 +4,6 @@ export type LunchWindow = {
   today: string;
   from: string;
   to: string;
-  /** True for lunch managers while today is still bookable (before 11:00). */
-  sameDayOpen: boolean;
 };
 
 export type LunchMonthData = {

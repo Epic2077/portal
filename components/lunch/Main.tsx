@@ -208,9 +208,8 @@ export default function LunchDashboard({ data }: { data: LunchMonthData }) {
             داشبورد رزرو ناهار کارکنان — {data.monthTitle}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {data.window.sameDayOpen
-              ? "امروز تا ساعت ۱۱ قابل رزرو است؛ روزهای بعد تا دو هفته آینده. جمعه‌ها تعطیل‌اند."
-              : "رزرو از فردا تا دو هفته آینده باز است. امروز و روزهای گذشته قابل رزرو نیستند و جمعه‌ها تعطیل‌اند."}
+            رزرو از فردا تا دو هفته آینده باز است. امروز و روزهای گذشته قابل
+            رزرو نیستند و جمعه‌ها تعطیل‌اند.
           </p>
         </div>
 
@@ -240,7 +239,6 @@ export default function LunchDashboard({ data }: { data: LunchMonthData }) {
             totalCost={totalCost}
             pricePerDayIrt={data.pricePerDayIrt}
             readOnly={isMobile}
-            sameDayOpen={data.window.sameDayOpen}
             onPrevMonth={() => handleShiftMonth(-1)}
             onNextMonth={() => handleShiftMonth(1)}
             onSelectDay={(dayOfMonth) => handleSelectDay(dayOfMonth, true)}

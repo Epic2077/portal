@@ -19,7 +19,6 @@ export function LunchGrid({
   totalCost,
   pricePerDayIrt,
   readOnly = false,
-  sameDayOpen = false,
   onPrevMonth,
   onNextMonth,
   onSelectDay,
@@ -34,7 +33,6 @@ export function LunchGrid({
   totalCost: number;
   pricePerDayIrt: number;
   readOnly?: boolean;
-  sameDayOpen?: boolean;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onSelectDay: (day: number) => void;
@@ -165,9 +163,7 @@ export function LunchGrid({
         </span>
         <span className="flex items-center gap-1.5 opacity-60">
           <span className="h-3.5 w-3.5 rounded-md border border-dashed border-muted-foreground/30 bg-muted/50" />
-          {sameDayOpen
-            ? "غیرفعال (گذشته، بیش از دو هفته، جمعه)"
-            : "غیرفعال (گذشته، امروز، بیش از دو هفته، جمعه)"}
+          غیرفعال (گذشته، امروز، بیش از دو هفته، جمعه)
         </span>
       </div>
 

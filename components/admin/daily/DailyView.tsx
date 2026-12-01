@@ -154,7 +154,7 @@ export default async function DailyView({
             <p className="text-[11px] text-muted-foreground">
               {list.canManage
                 ? "با دکمه رزرو می‌توانید برای هر کارمند غذا ثبت کنید."
-                : "برای رزرو یا لغو غذا نیاز به دسترسی «لیست روز و رزرو برای دیگران» دارید."}
+                : "این لیست به کارمندان دسترسی شما محدود است."}
             </p>
           </div>
         </div>
@@ -224,7 +224,7 @@ export default async function DailyView({
           <div>
             <h2 className="text-sm font-semibold">مهمان‌ها</h2>
             <p className="text-[11px] text-muted-foreground">
-              {list.canManage
+              {list.canManageGuests
                 ? "افرادی که حساب کاربری ندارند (مهمان، پیمانکار، بازدیدکننده) را برای این روز به لیست اضافه کنید."
                 : "مهمان‌های ثبت‌شده برای این روز؛ برای افزودن یا حذف نیاز به دسترسی «لیست روز و رزرو برای دیگران» دارید."}
             </p>
@@ -254,7 +254,7 @@ export default async function DailyView({
                 <span className="ms-auto text-xs tabular-nums text-muted-foreground">
                   {formatToman(guest.priceIrt ?? list.priceIrt)}
                 </span>
-                {list.canManage ? (
+                {list.canManageGuests ? (
                   <AdminForm
                     action={removeDailyGuest}
                     submitSlot={
@@ -277,7 +277,7 @@ export default async function DailyView({
           </p>
         )}
 
-        {list.canManage ? (
+        {list.canManageGuests ? (
           <div className="border-t p-4">
             {list.canReserve ? (
               <AdminForm

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireFullCapability } from "@/lib/auth/permissions";
+import { requireCapability, requireFullCapability } from "@/lib/auth/permissions";
 import type { AdminFormState } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,7 +38,7 @@ export async function setDailyReservation(
   _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
-  await requireFullCapability("lunch.manage");
+  await requireCapability("reports.lunch");
 
   const userId = field(formData, "user_id", 40);
   const date = field(formData, "date", 10);

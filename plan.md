@@ -303,15 +303,19 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
 ## Same-day lunch cutoff
 
 - `*_lunch_same_day_cutoff.sql` adds `before_lunch_cutoff()` (Tehran wall clock
-  before 11:00) and folds it into `can_manage_reservation_day`, so
-  `lunch.manage` stops adding meals for today at 11:00. Everyone else keeps the
-  `min_lead_days` window and books from tomorrow.
-- `set_reservation_price` checks the manager rule first, so a manager's own
-  same-day reservation follows the cutoff; `reservations_insert_self` and
-  `lunch_guests_insert_staff` mirror it.
-- `lib/data/lunch.ts`, `lib/data/admin-daily.ts` and `components/lunch/*`
-  mirror the cutoff with `isBeforeTehranHour(11)`; `/admin/daily` disables the
-  reserve button after 11:00 and explains why.
+  before 11:00) and folds it into `can_manage_reservation_day`, so same-day
+  meals close at 11:00. Employees keep the `min_lead_days` window (tomorrow
+  onward) on the home tab.
+- `*_lunch_daily_scoped_reservations.sql` makes `/admin/daily` the reservation
+  console: `reports.lunch` holders add/cancel meals for the people in their
+  scope (scoped insert/delete policies via `can_view_user`), and the owner /
+  `lunch.manage` keep full-organization rights plus guest management.
+- `set_reservation_price` applies the manager window to `reports.lunch` and
+  `lunch.manage`, and `min_lead_days` to everyone else;
+  `lunch_guests_insert_staff` shares the cutoff.
+- `lib/data/admin-daily.ts` and `components/admin/daily/*` mirror the cutoff
+  with `isBeforeTehranHour(11)`; after 11:00 the reserve button is disabled and
+  the page explains why.
 
 ## Follow-ups
 
