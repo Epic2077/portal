@@ -48,12 +48,17 @@ export default async function AppLayout({
 
   const switchableOrgs = orgs
     .filter((item) => item.status === "active")
-    .map(({ id, slug: itemSlug, name, role }) => ({
-      id,
-      slug: itemSlug,
-      name,
-      role,
-    }));
+    .map(
+      ({ id, slug: itemSlug, name, role, isDefault, logoUrl, logoBackground }) => ({
+        id,
+        slug: itemSlug,
+        name,
+        role,
+        isDefault,
+        logoUrl,
+        logoBackground,
+      }),
+    );
 
   return (
     <SidebarProvider
@@ -77,6 +82,11 @@ export default async function AppLayout({
           slug: org.slug,
           name: org.name,
           role: org.role,
+          isDefault:
+            switchableOrgs.find((item) => item.id === org.id)?.isDefault ??
+            false,
+          logoUrl: org.logoUrl,
+          logoBackground: org.logoBackground,
         }}
         canCreateOrg={canCreateOrg}
         scopes={access.scopes}
@@ -92,6 +102,9 @@ export default async function AppLayout({
       <SidebarInset className="min-w-0 px-10 py-4">
         <Header
           orgName={org.name}
+          orgLogo={org.logoUrl}
+          orgLogoBackground={org.logoBackground}
+          orgTagline={org.tagline}
           user={{ name: profile.full_name, avatar: user.avatar }}
         />
         <main className="min-w-0">{children}</main>

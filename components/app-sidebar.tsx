@@ -80,6 +80,16 @@ function buildNav(
     });
   }
 
+  if (scopes["org.manage"] !== "none") {
+    orgItems.push({
+      title: "تنظیمات سازمان",
+      isActive: false,
+      slug: "org-settings",
+      url: orgPath("/admin/settings"),
+      tag: "برندینگ",
+    });
+  }
+
   if (orgItems.length > 0) {
     nav.push({
       title: "سازمان",

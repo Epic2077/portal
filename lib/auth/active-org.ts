@@ -17,6 +17,10 @@ export type OrgSummary = {
   status: string;
   isCurrent: boolean;
   isDefault: boolean;
+  /** Custom org logo; null means "render the portal logo". */
+  logoUrl: string | null;
+  /** Colour behind the logo tile; null means transparent. */
+  logoBackground: string | null;
 };
 
 export type ActiveOrganization = {
@@ -25,7 +29,39 @@ export type ActiveOrganization = {
   name: string;
   role: AppRole;
   settings: Json;
+  logoUrl: string | null;
+  logoBackground: string | null;
+  tagline: string | null;
 };
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Branding keys live in `organizations.settings`. */
+export function readOrgBranding(settings: unknown): {
+  logoUrl: string | null;
+  logoBackground: string | null;
+  tagline: string | null;
+} {
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    return { logoUrl: null, logoBackground: null, tagline: null };
+  }
+
+  const record = settings as Record<string, unknown>;
+  const logoUrl =
+    typeof record.logo_url === "string" ? record.logo_url.trim() : "";
+  const tagline =
+    typeof record.tagline === "string" ? record.tagline.trim() : "";
+  const rawColor =
+    typeof record.background_color === "string"
+      ? record.background_color.trim()
+      : "";
+
+  return {
+    logoUrl: logoUrl || null,
+    logoBackground: HEX_COLOR.test(rawColor) ? rawColor : null,
+    tagline: tagline || null,
+  };
+}
 
 /**
  * The caller's memberships for the org switcher / picker. Only rows this user
@@ -38,8 +74,14 @@ export const listMyOrganizations = cache(async (): Promise<OrgSummary[]> => {
   const { data, error } = await supabase.rpc("my_organizations");
   if (error) {
     // Never hide this: an empty list sends the user to the picker, so a broken
-    // RPC has to be visible in the server logs.
-    console.error("my_organizations failed, using the direct fallback", error);
+    // RPC has to be visible in the server logs. `error` often serialises as {}.
+    const reason =
+      typeof error === "object" && error && "message" in error
+        ? String((error as { message?: unknown }).message)
+        : String(error);
+    console.error(
+      `my_organizations failed (${reason || "unknown error"}), using the direct fallback`,
+    );
     return listMyOrganizationsFallback();
   }
 
@@ -51,6 +93,10 @@ export const listMyOrganizations = cache(async (): Promise<OrgSummary[]> => {
     status: row.status,
     isCurrent: row.is_current,
     isDefault: row.is_default,
+    logoUrl: row.logo_url ?? null,
+    logoBackground: HEX_COLOR.test(row.logo_background ?? "")
+      ? (row.logo_background as string)
+      : null,
   }));
 });
 
@@ -66,7 +112,7 @@ async function listMyOrganizationsFallback(): Promise<OrgSummary[]> {
   const supabase = await createClient();
   const { data: organizations, error } = await supabase
     .from("organizations")
-    .select("id, slug, name")
+    .select("id, slug, name, settings")
     .eq("status", "active")
     .order("name");
 
@@ -92,6 +138,8 @@ async function listMyOrganizationsFallback(): Promise<OrgSummary[]> {
       status: membership.status,
       isCurrent: false,
       isDefault: false,
+      logoUrl: readOrgBranding(org.settings).logoUrl,
+      logoBackground: readOrgBranding(org.settings).logoBackground,
     });
   }
 
@@ -125,12 +173,17 @@ export const getActiveOrganization = cache(
       return null;
     }
 
+    const branding = readOrgBranding(row.settings);
+
     return {
       id: row.id,
       slug: row.slug,
       name: row.name,
       role: toAppRole(row.role),
       settings: row.settings,
+      logoUrl: branding.logoUrl,
+      logoBackground: branding.logoBackground,
+      tagline: branding.tagline,
     };
   },
 );

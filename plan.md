@@ -368,6 +368,13 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   acceptance enforces expiry, max uses and optional email binding, while
   `org.members.manage` covers role changes, suspension and removal (owners are
   protected and self-edits are blocked).
+- `*_organization_branding.sql` + `*_organization_logo_bucket.sql` add org
+  branding: `organizations.settings.logo_url`/`tagline`/`background_color`
+  edited at `/[org]/admin/settings` (`org.manage`), with logos either uploaded
+  to the public `org-assets` bucket (images ≤512 KB, old files cleaned up) or set
+  by URL. An empty logo falls back to the portal mark, an empty logo background
+  keeps the tile transparent, and `my_organizations()` now returns `logo_url`/
+  `logo_background` for the switcher and picker.
 - `*_fix_current_organization_id.sql`: the single-membership fallback called
   `min(uuid)`, which Postgres has no aggregate for, so every header-less request
   (the `/` redirect and `/orgs`) errored and the picker looked empty.
@@ -379,9 +386,10 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   the slug and stamps the tenant headers,
   `createClient()` forwards them, links/revalidation use `x-org-slug`, and the
   sidebar header uses a shadcn-style org switcher. `/orgs` lists memberships and
-  hosts the create form.
-- Pending in Phase 0: the org settings page (name/slug display and
-  logo/background branding) and org-scoping the remaining service-role reads.
+  hosts the create form. A bare `/{org}` lands on the org board
+  (`/{org}/org`) when the caller has `org.board.view`; `?tab=…` links keep the
+  lunch/services/config tabs.
+- Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups
 

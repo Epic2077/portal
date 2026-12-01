@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { getTodayPersianParts } from "@/components/shared/persian-calendar";
@@ -25,30 +26,50 @@ function parseYear(value: string | string[] | undefined) {
   return Number(value);
 }
 
-export default function Home({ searchParams }: { searchParams: SearchParams }) {
+export default function Home({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ org: string }>;
+  searchParams: SearchParams;
+}) {
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col items-center justify-center">
       <main className="w-full min-w-0 min-h-screen">
         <Suspense fallback={<LunchSkeleton />}>
-          <LunchRoute searchParams={searchParams} />
+          <LunchRoute params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function LunchRoute({ searchParams }: { searchParams: SearchParams }) {
+async function LunchRoute({
+  params: routeParams,
+  searchParams,
+}: {
+  params: Promise<{ org: string }>;
+  searchParams: SearchParams;
+}) {
   // The current Persian month and the booking window depend on "now", so this
   // subtree has to render per request instead of during prerendering.
   await connection();
 
-  const params = await searchParams;
+  const [{ org }, params] = await Promise.all([routeParams, searchParams]);
+  const access = await getMyAccess();
+
+  // Landing page: open the org board by default. Tab links (`?tab=…`) and lunch
+  // month links (`?y=&m=`) keep the employee tabs, and users without
+  // `org.board.view` fall through to their first available tab.
+  if (Object.keys(params).length === 0 && access.hasAccess("org.board.view")) {
+    redirect(`/${org}/org`);
+  }
+
   const today = getTodayPersianParts();
 
   const year = parseYear(params.y) ?? today.year;
   const month = parseMonth(params.m) ?? today.month;
 
-  const access = await getMyAccess();
   const canLunch = access.hasAccess("lunch.view");
   const canServices = access.hasAccess("services.view");
   const canConfig = access.hasAccess("config.view");

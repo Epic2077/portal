@@ -731,6 +731,8 @@ export type Database = {
           status: string;
           is_current: boolean;
           is_default: boolean;
+          logo_url: string | null;
+          logo_background: string | null;
         }[];
       };
       current_organization_id: {

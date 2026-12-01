@@ -85,7 +85,8 @@ app/
   page.tsx                   `/` → default org, else first active, else `/orgs`
   orgs/                      organization picker + one-free-org creation
   [org]/layout.tsx           sidebar + header shell; resolves org + membership
-  [org]/page.tsx             home tabs: lunch | services | config (?tab=)
+  [org]/page.tsx             home tabs: lunch | services | config (?tab=);
+                             a bare /{org} opens the org board instead
   [org]/org/                 organization board: pinned posts + overview
   [org]/directory/           colleague directory
   [org]/admin/               capability-gated area (layout redirects if none)
@@ -97,6 +98,7 @@ app/
     users/                   account CRUD (users.view / users.manage), /export
     members/                 org members + invite links (org.members.*)
     permissions/             role matrix + categories; teams/[id]; people/[id]
+    settings/                org name, tagline, logo + logo tile colour (org.manage)
     config/                  V2Ray admin (digital.manage)
     events/                  main/secondary org events (org.events.manage)
   join/[token]/              invite acceptance (signed-out → /login?next=…)
@@ -141,6 +143,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
 | کاربران                     | `/[org]/admin/users`, `…/export`            | `users.view` / `users.manage`                             | `lib/data/admin-users.ts` → page actions                               |
 | اعضا و دعوت‌ها               | `/[org]/admin/members`                      | `org.members.manage` / `org.members.invite`               | `lib/data/admin-members.ts` → `app/[org]/admin/members/actions.ts`     |
+| تنظیمات سازمان (برندینگ)    | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
 | پذیرش دعوت                  | `/join/[token]`                             | invite token holder                                       | `app/join/actions.ts` → `accept_organization_invite()`                 |
 | دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`                     | `lib/data/admin-permissions.ts`                                        |
 | کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
@@ -188,8 +191,11 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   can create one free org via `/orgs`. Members and invite links live at
   `/[org]/admin/members` (`org.members.manage` / `org.members.invite`) and
   `/join/[token]` accepts a hashed token (signed-out users round-trip through
-  `/login?next=…`). Still pending: the org settings/branding page and
-  org-scoping the remaining service-role reads.
+  `/login?next=…`). Branding (name, tagline, logo upload to the public
+  `org-assets` bucket, colour behind the logo tile) is `/[org]/admin/settings`
+  behind `org.manage`; an empty logo renders `/logo/logo.png` and an empty colour
+  keeps the tile transparent. Still pending: org-scoping the remaining
+  service-role reads.
 
 ## 6. Data & mutation conventions
 

@@ -100,6 +100,11 @@ Order matters:
 25. `*_fix_current_organization_id.sql` — the header-less fallback used
     `min(uuid)` (no such Postgres aggregate), which made `/` and `/orgs` fail;
     it now counts the memberships and then reads the single row
+26. `*_organization_branding.sql` — `my_organizations()` also returns
+    `logo_url` (read from `organizations.settings`) so the switcher and the
+    picker can render each org's logo
+27. `*_organization_logo_bucket.sql` — public `org-assets` storage bucket
+    (images only, 512 KB cap) for uploaded org logos
 
 ## 3. Create employee accounts
 
@@ -176,6 +181,12 @@ transitional fallback for accounts that have no membership row yet.
   Only an md5 digest is stored, the raw token is shown once, and
   `/join/[token]` accepts it — email-bound when set, with expiry and max-uses
   enforced. Signed-out visitors round-trip through `/login?next=/join/…`.
+- **Branding:** `organizations.settings` holds `logo_url`, `tagline` and
+  `background_color` (the colour behind the logo tile), edited by `org.manage`
+  holders at `/[org]/admin/settings`. Logos can be uploaded to the public
+  `org-assets` bucket (PNG/JPG/WebP/SVG, ≤512 KB) or given as a URL; an empty
+  logo renders the portal mark (`/logo/logo.png`) and an empty colour keeps the
+  tile transparent.
 - Routes are tenant-scoped: `/` → the default org (else the first active org,
   else `/orgs`), `/[org]` (home tabs), `/[org]/directory`, `/[org]/admin/...`;
   the sidebar header has the org switcher.

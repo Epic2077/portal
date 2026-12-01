@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, Building2Icon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, PlusIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -106,12 +106,31 @@ export default async function OrganizationsPage() {
               href={`/${org.slug}`}
               className="group flex items-center gap-3 rounded-xl border bg-card p-4 transition hover:border-primary/50"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Building2Icon className="size-5" />
+              <span
+                className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background"
+                style={
+                  org.logoBackground
+                    ? { backgroundColor: org.logoBackground }
+                    : undefined
+                }
+              >
+                <Image
+                  src={org.logoUrl ?? "/logo/logo.png"}
+                  alt=""
+                  width={40}
+                  height={40}
+                  unoptimized
+                  className="size-8 object-contain"
+                />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">
                   {org.name}
+                  {org.isDefault ? (
+                    <span className="ms-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 align-middle text-[9px] font-medium text-primary">
+                      پیش‌فرض
+                    </span>
+                  ) : null}
                 </span>
                 <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                   {ROLE_LABELS[toAppRole(org.role)]} · /{org.slug}

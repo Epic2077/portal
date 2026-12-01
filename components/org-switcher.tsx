@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  Building2Icon,
   CheckIcon,
   ChevronsUpDownIcon,
   PlusIcon,
+  StarIcon,
   UsersIcon,
 } from "lucide-react";
 
@@ -22,7 +23,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { ROLE_LABELS, toAppRole } from "@/lib/auth/roles";
 
@@ -31,6 +31,11 @@ export type OrgSwitcherOrg = {
   slug: string;
   name: string;
   role: string;
+  isDefault?: boolean;
+  /** Custom org logo; null/undefined renders the portal logo. */
+  logoUrl?: string | null;
+  /** Colour behind the logo tile; null keeps it transparent. */
+  logoBackground?: string | null;
 };
 
 /** Shadcn-style team switcher, wired to the caller's organizations. */
@@ -44,7 +49,6 @@ export function OrgSwitcher({
   canCreate: boolean;
 }) {
   const router = useRouter();
-  const { isMobile } = useSidebar();
 
   return (
     <SidebarMenu>
@@ -58,71 +62,92 @@ export function OrgSwitcher({
               />
             }
           >
-            <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <Building2Icon className="size-4" />
+            <div
+              className="flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background"
+              style={
+                current.logoBackground
+                  ? { backgroundColor: current.logoBackground }
+                  : undefined
+              }
+            >
+              <Image
+                src={current.logoUrl ?? "/logo/logo.png"}
+                alt=""
+                width={32}
+                height={32}
+                unoptimized
+                className="size-7 object-contain"
+              />
             </div>
             <div className="grid flex-1 text-start text-sm leading-tight">
-              <span className="truncate font-medium">{current.name}</span>
+              <span className="truncate font-semibold">{current.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {ROLE_LABELS[toAppRole(current.role)]}
+                {current.isDefault ? " · پیش‌فرض" : ""}
               </span>
             </div>
             <ChevronsUpDownIcon className="ms-auto size-4 group-data-[collapsible=icon]:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="min-w-56 rounded-lg"
+            className="w-64"
             align="start"
-            side={isMobile ? "bottom" : "right"}
+            side="bottom"
             sideOffset={4}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
+              <DropdownMenuLabel className="text-[10px] text-muted-foreground">
                 سازمان‌های من
               </DropdownMenuLabel>
               {orgs.map((org) => (
                 <DropdownMenuItem
                   key={org.id}
                   onClick={() => router.push(`/${org.slug}`)}
-                  className="gap-2 p-2"
                 >
-                  <div className="flex size-6 items-center justify-center rounded-md border">
-                    <Building2Icon className="size-3.5 shrink-0" />
+                  <div
+                    className="flex size-6 items-center justify-center overflow-hidden rounded-md border bg-background"
+                    style={
+                      org.logoBackground
+                        ? { backgroundColor: org.logoBackground }
+                        : undefined
+                    }
+                  >
+                    <Image
+                      src={org.logoUrl ?? "/logo/logo.png"}
+                      alt=""
+                      width={24}
+                      height={24}
+                      unoptimized
+                      className="size-5 object-contain"
+                    />
                   </div>
                   <span className="min-w-0 flex-1 truncate">{org.name}</span>
+                  {org.isDefault ? (
+                    <StarIcon
+                      aria-label="سازمان پیش‌فرض"
+                      className="size-3 shrink-0 fill-amber-400 text-amber-500"
+                    />
+                  ) : null}
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {ROLE_LABELS[toAppRole(org.role)]}
+                  </span>
                   {org.slug === current.slug ? (
                     <CheckIcon className="size-3.5 shrink-0" />
-                  ) : (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {ROLE_LABELS[toAppRole(org.role)]}
-                    </span>
-                  )}
+                  ) : null}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             {canCreate ? (
               <DropdownMenuItem
-                className="gap-2 p-2"
                 onClick={() => router.push("/orgs?new=1")}
               >
-                <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                  <PlusIcon className="size-4" />
-                </div>
-                <div className="font-medium text-muted-foreground">
-                  سازمان جدید
-                </div>
+                <PlusIcon />
+                سازمان جدید
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem
-              className="gap-2 p-2"
-              onClick={() => router.push("/orgs")}
-            >
-              <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                <UsersIcon className="size-4" />
-              </div>
-              <div className="font-medium text-muted-foreground">
-                همه سازمان‌ها
-              </div>
+            <DropdownMenuItem onClick={() => router.push("/orgs")}>
+              <UsersIcon />
+              همه سازمان‌ها
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
