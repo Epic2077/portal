@@ -70,6 +70,7 @@ function formatBytes(bytes: number): string {
 function templateIcon(slug: string) {
   if (slug === "leave-request") return "🌴";
   if (slug === "purchase-request") return "🛒";
+  if (slug === "mission-request") return "✈️";
   return "📝";
 }
 
@@ -450,7 +451,7 @@ export function NewForm({
         <div className="space-y-5">
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="text-sm font-semibold">۱. نوع درخواست</h2>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {composer.templates.map((template) => {
                 const active = template.slug === selected?.slug;
                 return (

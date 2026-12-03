@@ -416,8 +416,8 @@ timeline. `/[org]/forms/[id]/print` is the A4 print/PDF route (outside the org
 shell, so it prints without the sidebar).
 
 - Built-in templates live in `lib/forms/templates.ts` (general request, leave,
-  purchase). `/admin/forms` (`forms.manage`) can add custom templates to
-  `form_types`; a custom row with the same slug overrides the built-in one.
+  purchase, mission). `/admin/forms` (`forms.manage`) can add custom templates
+  to `form_types`; a custom row with the same slug overrides the built-in one.
   Submissions snapshot the template title, field definitions and answers, so a
   later template edit never changes an already-printed form.
 - Workflow: the requester signs and submits → the team manager
