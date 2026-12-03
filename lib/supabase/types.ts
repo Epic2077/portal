@@ -698,6 +698,235 @@ export type Database = {
         };
         Relationships: [];
       };
+      form_types: {
+        Row: {
+          organization_id: string;
+          id: string;
+          slug: string;
+          title: string;
+          description: string | null;
+          fields: Json;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          slug: string;
+          title: string;
+          description?: string | null;
+          fields?: Json;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          slug?: string;
+          title?: string;
+          description?: string | null;
+          fields?: Json;
+          is_active?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      form_submissions: {
+        Row: {
+          organization_id: string;
+          id: string;
+          form_slug: string;
+          form_title: string;
+          form_fields: Json;
+          requester_id: string;
+          requester_name: string;
+          requester_department_id: string | null;
+          requester_department_name: string | null;
+          manager_id: string | null;
+          manager_name: string | null;
+          target_role: "manager" | "ceo" | "admin" | "owner";
+          status:
+            | "pending_manager"
+            | "pending_review"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          subject: string;
+          data: Json;
+          requester_signature_name: string | null;
+          requester_signature_data: string | null;
+          manager_note: string | null;
+          manager_signature_name: string | null;
+          manager_signature_data: string | null;
+          manager_decided_at: string | null;
+          reviewer_id: string | null;
+          reviewer_name: string | null;
+          reviewer_note: string | null;
+          reviewer_signature_name: string | null;
+          reviewer_signature_data: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          form_slug: string;
+          form_title: string;
+          form_fields?: Json;
+          requester_id: string;
+          requester_name: string;
+          requester_department_id?: string | null;
+          requester_department_name?: string | null;
+          manager_id?: string | null;
+          manager_name?: string | null;
+          target_role?: "manager" | "ceo" | "admin" | "owner";
+          status?:
+            | "pending_manager"
+            | "pending_review"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          subject: string;
+          data?: Json;
+          requester_signature_name?: string | null;
+          requester_signature_data?: string | null;
+          manager_note?: string | null;
+          manager_signature_name?: string | null;
+          manager_signature_data?: string | null;
+          manager_decided_at?: string | null;
+          reviewer_id?: string | null;
+          reviewer_name?: string | null;
+          reviewer_note?: string | null;
+          reviewer_signature_name?: string | null;
+          reviewer_signature_data?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          form_slug?: string;
+          form_title?: string;
+          form_fields?: Json;
+          requester_id?: string;
+          requester_name?: string;
+          requester_department_id?: string | null;
+          requester_department_name?: string | null;
+          manager_id?: string | null;
+          manager_name?: string | null;
+          target_role?: "manager" | "ceo" | "admin" | "owner";
+          status?:
+            | "pending_manager"
+            | "pending_review"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          subject?: string;
+          data?: Json;
+          requester_signature_name?: string | null;
+          requester_signature_data?: string | null;
+          manager_note?: string | null;
+          manager_signature_name?: string | null;
+          manager_signature_data?: string | null;
+          manager_decided_at?: string | null;
+          reviewer_id?: string | null;
+          reviewer_name?: string | null;
+          reviewer_note?: string | null;
+          reviewer_signature_name?: string | null;
+          reviewer_signature_data?: string | null;
+          reviewed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      form_files: {
+        Row: {
+          organization_id: string;
+          id: string;
+          submission_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          submission_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          submission_id?: string;
+          storage_path?: string;
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          uploaded_by?: string | null;
+        };
+        Relationships: [];
+      };
+      form_events: {
+        Row: {
+          organization_id: string;
+          id: string;
+          submission_id: string;
+          actor_id: string | null;
+          actor_name: string | null;
+          action:
+            | "submitted"
+            | "manager_approved"
+            | "manager_rejected"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          submission_id: string;
+          actor_id?: string | null;
+          actor_name?: string | null;
+          action:
+            | "submitted"
+            | "manager_approved"
+            | "manager_rejected"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          submission_id?: string;
+          actor_id?: string | null;
+          actor_name?: string | null;
+          action?:
+            | "submitted"
+            | "manager_approved"
+            | "manager_rejected"
+            | "approved"
+            | "rejected"
+            | "cancelled";
+          note?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -811,6 +1040,53 @@ export type Database = {
         Returns: undefined;
       };
       set_main_org_event: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      app_role_rank: {
+        Args: { p_role: string };
+        Returns: number;
+      };
+      can_view_form: {
+        Args: { p_id: string };
+        Returns: boolean;
+      };
+      submit_form: {
+        Args: {
+          p_form_slug: string;
+          p_form_title: string;
+          p_form_fields: Json;
+          p_subject: string;
+          p_data: Json;
+          p_target_role: string;
+          p_requester_signature_name: string;
+          p_requester_signature_data: string;
+          p_attachments?: Json;
+        };
+        Returns: string;
+      };
+      decide_form_manager: {
+        Args: {
+          p_id: string;
+          p_decision: string;
+          p_target_role: string;
+          p_note: string;
+          p_signature_name: string;
+          p_signature_data: string;
+        };
+        Returns: undefined;
+      };
+      decide_form: {
+        Args: {
+          p_id: string;
+          p_decision: string;
+          p_note: string;
+          p_signature_name: string;
+          p_signature_data: string;
+        };
+        Returns: undefined;
+      };
+      cancel_form: {
         Args: { p_id: string };
         Returns: undefined;
       };

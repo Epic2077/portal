@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   formatLongPersianDate,
@@ -41,18 +41,35 @@ export function ShamsiDatePicker({
   name,
   defaultIso,
   label = "تاریخ",
+  allowEmpty = false,
+  onValueChange,
 }: {
   name: string;
   /** Gregorian ISO date (YYYY-MM-DD), usually today's Tehran date. */
   defaultIso: string;
   label?: string;
+  /** Optional fields start unset and can be cleared back to unset. */
+  allowEmpty?: boolean;
+  /** Mirrors the hidden ISO value so dynamic forms can serialise it. */
+  onValueChange?: (iso: string) => void;
 }) {
-  const [iso, setIso] = useState(defaultIso);
+  const [iso, setIso] = useState(allowEmpty ? "" : defaultIso);
   const [mode, setMode] = useState<"shamsi" | "gregorian">("shamsi");
+  const onValueChangeRef = useRef(onValueChange);
 
-  const { year, month, day } = getPersianPartsFromIso(iso);
+  useEffect(() => {
+    onValueChangeRef.current = onValueChange;
+  });
+
+  useEffect(() => {
+    onValueChangeRef.current?.(iso);
+  }, [iso]);
+
+  const { year, month, day } = getPersianPartsFromIso(
+    iso || defaultIso,
+  );
   const daysInMonth = getPersianDaysInMonth(year, month);
-  const weekdayIndex = getWeekdayIndexFromIso(iso);
+  const weekdayIndex = getWeekdayIndexFromIso(iso || defaultIso);
 
   const years = Array.from({ length: 12 }, (_, index) => year - 3 + index);
 
@@ -64,12 +81,43 @@ export function ShamsiDatePicker({
     setIso(toIsoServiceDate(nextYear, nextMonth, nextDay));
   }
 
+  if (allowEmpty && !iso) {
+    return (
+      <div className="space-y-1.5">
+        <span className="text-[11px] text-muted-foreground">{label}</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIso(defaultIso)}
+            className="h-8 rounded-lg border border-dashed border-input px-3 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-foreground"
+          >
+            انتخاب تاریخ
+          </button>
+          <span className="text-[11px] text-muted-foreground">
+            بدون تاریخ
+          </span>
+        </div>
+        <input type="hidden" name={name} value="" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-muted-foreground">{label}</span>
-        <div className="flex overflow-hidden rounded-md border text-[10px]">
-          <button
+        <div className="flex items-center gap-1.5">
+          {allowEmpty && iso ? (
+            <button
+              type="button"
+              onClick={() => setIso("")}
+              className="rounded-md px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              حذف تاریخ
+            </button>
+          ) : null}
+          <div className="flex overflow-hidden rounded-md border text-[10px]">
+            <button
             type="button"
             onClick={() => setMode("shamsi")}
             className={cn(
@@ -95,6 +143,7 @@ export function ShamsiDatePicker({
           >
             میلادی
           </button>
+          </div>
         </div>
       </div>
 

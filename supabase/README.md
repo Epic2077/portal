@@ -105,6 +105,10 @@ Order matters:
     picker can render each org's logo
 27. `*_organization_logo_bucket.sql` — public `org-assets` storage bucket
     (images only, 512 KB cap) for uploaded org logos
+28. `*_forms_workflow.sql` — `forms.view` / `forms.approve` / `forms.review` /
+    `forms.manage`, the `form_types`, `form_submissions`, `form_files` and
+    `form_events` tables, the submit/decide/cancel RPCs and the private
+    `form-attachments` bucket (signed uploads, 5 MB per file)
 
 ## 3. Create employee accounts
 
@@ -404,7 +408,50 @@ Employees get a V2Ray subscription on the company's 3x-ui panel; the tab is
 - `/admin/config` lists configs in scope, creates/revokes them, edits quotas and
   the panel defaults.
 
-## 10. Verify
+## 10. Forms and requests
+
+`/[org]/forms` is the employee request area; `/[org]/forms/new` is the
+composer and `/[org]/forms/[id]` shows the form, attachments, signatures and
+timeline. `/[org]/forms/[id]/print` is the A4 print/PDF route (outside the org
+shell, so it prints without the sidebar).
+
+- Built-in templates live in `lib/forms/templates.ts` (general request, leave,
+  purchase). `/admin/forms` (`forms.manage`) can add custom templates to
+  `form_types`; a custom row with the same slug overrides the built-in one.
+  Submissions snapshot the template title, field definitions and answers, so a
+  later template edit never changes an already-printed form.
+- Workflow: the requester signs and submits → the team manager
+  (`departments.manager_id`, `forms.approve`) approves and chooses the final
+  role, or rejects → someone with `forms.review` and the routed role (or
+  `forms.manage`) makes the final decision. If the requester has no team
+  manager, the form skips straight to the routed reviewer. The requester may
+  cancel while the form is still open.
+- Statuses: `pending_manager`, `pending_review`, `approved`, `rejected`,
+  `cancelled`. All transitions run through security-definer RPCs
+  (`submit_form`, `decide_form_manager`, `decide_form`, `cancel_form`), which
+  validate the capability, the signer and the current status atomically.
+- Signatures are PNG data URLs captured in the browser (typed name + drawn
+  signature); they render on the detail page and in the printout.
+- Attachments use the private `form-attachments` bucket. The browser gets a
+  short-lived signed upload URL from `createFormUploadTarget`, uploads directly
+  (bypassing the 1 MB Server Action body limit, 5 files × 5 MB), and the
+  metadata is recorded with the submission. Reads use one-hour signed URLs;
+  images are printed inline and other files are listed on the attachment page.
+- RLS: the requester, the assigned manager, team approvers and the routed
+  reviewer role can read a form; nobody can write the status columns directly.
+  The sidebar only shows «فرم‌ها» with `forms.view`.
+
+Verify after applying:
+
+```sql
+select key, scopes from public.access_capabilities where group_key = 'forms';
+select id, public, file_size_limit from storage.buckets
+where id = 'form-attachments';
+select subject, status, manager_name, target_role from public.form_submissions;
+select action, actor_name from public.form_events order by created_at;
+```
+
+## 11. Verify
 
 ```sql
 select public.can_reserve(current_date);          -- false

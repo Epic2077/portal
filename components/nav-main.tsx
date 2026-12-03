@@ -87,7 +87,10 @@ export function NavMain({
     if (subItem.url && subItem.url.startsWith("/")) {
       const [target, hash] = subItem.url.split("#");
       // "/page#section" links are cross-links to a section, not a tab.
-      return hash ? false : pathname === target;
+      // Nested pages (`/forms/new`, `/admin/forms/...`) keep the parent active.
+      return hash
+        ? false
+        : pathname === target || pathname.startsWith(`${target}/`);
     }
     return pathname === orgBase && currentTab === subItem.slug;
   };

@@ -25,6 +25,10 @@ export const CAPABILITIES = [
   "permissions.manage",
   "teams.manage",
   "digital.manage",
+  "forms.view",
+  "forms.approve",
+  "forms.review",
+  "forms.manage",
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -56,6 +60,10 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "permissions.manage": "مدیریت دسترسی‌ها",
   "teams.manage": "مدیریت تیم‌ها",
   "digital.manage": "مدیریت کانفیگ‌ها",
+  "forms.view": "بخش فرم‌ها",
+  "forms.approve": "تأیید مدیر تیم",
+  "forms.review": "بررسی درخواست‌های ارجاع‌شده",
+  "forms.manage": "مدیریت فرم‌ها",
 };
 
 export const CAPABILITY_DESCRIPTIONS: Record<Capability, string> = {
@@ -81,6 +89,10 @@ export const CAPABILITY_DESCRIPTIONS: Record<Capability, string> = {
   "permissions.manage": "تغییر جدول دسترسی نقش‌ها، تیم‌ها و افراد",
   "teams.manage": "ساخت تیم و تعیین مدیر تیم",
   "digital.manage": "ساخت اشتراک V2Ray، انتخاب نود و سهمیه کارمندان",
+  "forms.view": "دیدن بخش فرم‌ها و ثبت درخواست شخصی",
+  "forms.approve": "تأیید یا رد درخواست اعضای تیم و انتخاب مقصد ارجاع",
+  "forms.review": "بررسی و تصمیم نهایی درباره درخواست‌های ارجاع‌شده",
+  "forms.manage": "همه درخواست‌ها و قالب‌های فرم سازمان",
 };
 
 /** Scopes a grant may use for each capability. */
@@ -107,6 +119,10 @@ export const CAPABILITY_SCOPES: Record<Capability, Scope[]> = {
   "permissions.manage": ["none", "all"],
   "teams.manage": ["none", "all"],
   "digital.manage": ["none", "team", "all"],
+  "forms.view": ["none", "all"],
+  "forms.approve": ["none", "team", "all"],
+  "forms.review": ["none", "team", "all"],
+  "forms.manage": ["none", "all"],
 };
 
 /** Capabilities that only make sense with the "all" scope. */
@@ -151,6 +167,7 @@ export const ADMIN_AREA_CAPABILITIES: Capability[] = [
   "org.manage",
   "org.members.invite",
   "org.members.manage",
+  "forms.manage",
 ];
 
 export const EMPLOYEE_SECTION_CAPABILITIES: Capability[] = [
@@ -159,6 +176,7 @@ export const EMPLOYEE_SECTION_CAPABILITIES: Capability[] = [
   "config.view",
   "directory.view",
   "org.board.view",
+  "forms.view",
 ];
 
 export const CAPABILITY_GROUPS: {
@@ -173,6 +191,15 @@ export const CAPABILITY_GROUPS: {
       "config.view",
       "directory.view",
       "org.board.view",
+    ],
+  },
+  {
+    title: "فرم‌ها و درخواست‌ها",
+    capabilities: [
+      "forms.view",
+      "forms.approve",
+      "forms.review",
+      "forms.manage",
     ],
   },
   {
@@ -268,6 +295,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "config.view": "all",
     "directory.view": "all",
     "org.board.view": "all",
+    "forms.view": "all",
   },
   manager: {
     ...emptyScopes(),
@@ -282,6 +310,9 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "org.board.post": "all",
     "users.view": "team",
     "digital.manage": "team",
+    "forms.view": "all",
+    "forms.approve": "team",
+    "forms.review": "team",
   },
   ceo: {
     ...emptyScopes(),
@@ -295,6 +326,9 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "org.board.view": "all",
     "org.board.post": "all",
     "users.view": "all",
+    "forms.view": "all",
+    "forms.approve": "all",
+    "forms.review": "all",
   },
   admin: {
     ...emptyScopes(),
@@ -315,6 +349,10 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "lunch.manage": "all",
     "services.manage": "all",
     "digital.manage": "all",
+    "forms.view": "all",
+    "forms.approve": "all",
+    "forms.review": "all",
+    "forms.manage": "all",
   },
   owner: allScopes(),
 };

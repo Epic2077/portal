@@ -28,6 +28,19 @@ export function toAppRole(value: string | null | undefined): AppRole {
   return APP_ROLES.includes(value as AppRole) ? (value as AppRole) : "employee";
 }
 
+/** Mirrors `public.app_role_rank` in the forms migration. */
+const ROLE_RANK: Record<AppRole, number> = {
+  employee: 1,
+  manager: 2,
+  ceo: 3,
+  admin: 4,
+  owner: 5,
+};
+
+export function roleRank(role: AppRole | string | null | undefined): number {
+  return ROLE_RANK[toAppRole(role)];
+}
+
 /** only the owner can assign roles and manage accounts. */
 export function isOwnerRole(role: string): boolean {
   return role === "owner";

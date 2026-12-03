@@ -96,6 +96,7 @@ export default async function AppLayout({
           services: access.hasAccess("services.view"),
           config: access.hasAccess("config.view"),
           directory: access.hasAccess("directory.view"),
+          forms: access.hasAccess("forms.view"),
         }}
         teamManager={access.managedDepartmentIds.length > 0}
       />

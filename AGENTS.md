@@ -89,6 +89,8 @@ app/
                              a bare /{org} opens the org board instead
   [org]/org/                 organization board: pinned posts + overview
   [org]/directory/           colleague directory
+  [org]/forms/               request forms: overview, /new composer, [id], /print
+  (print)/[org]/forms/[id]/print/  A4 print/PDF route without the org shell
   [org]/admin/               capability-gated area (layout redirects if none)
     page.tsx                 lunch report (reports.lunch)
     menu/                    weekly menu, overrides, price/window (menu.manage)
@@ -96,6 +98,7 @@ app/
     daily/                   day list + reserve for others (lunch.manage), /export
     team/                    team activity feed (team.activity)
     users/                   account CRUD (users.view / users.manage), /export
+    forms/                   all requests + custom templates (forms.manage)
     members/                 org members + invite links (org.members.*)
     permissions/             role matrix + categories; teams/[id]; people/[id]
     settings/                org name, tagline, logo + logo tile colour (org.manage)
@@ -110,6 +113,7 @@ components/
   nav-main.tsx  nav-user.tsx
   tabs/tab-content.tsx       employee tabs
   lunch/  services/  digital/  admin/   feature components
+  forms/                     composer, signature pad, detail, print sheet
   shared/persian-calendar.tsx          Persian date helpers (client-safe)
   ui/                        shadcn primitives (single source for UI atoms)
 lib/
@@ -117,6 +121,7 @@ lib/
             active-org (org slug → membership for the `[org]` tree)
   data/     server-only Supabase loaders per module (no JSX)
   lunch/ services/ digital/  "use server" actions + module types
+  forms/    templates, shared types, submit/upload/decision actions
   supabase/ client (browser), server (RSC/actions), admin (service role),
             proxy (session refresh), env, models (app types), types (DB types)
   v2ray/xui.ts              3x-ui panel client (server-only)
@@ -134,6 +139,9 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | ناهار (lunch booking)       | `/[org]/?tab=lunch`                         | `lunch.view`                                              | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                           |
 | سرویس‌ها (coffee, tea, …)   | `/[org]/?tab=services`                      | `services.view`                                           | `lib/data/services.ts` → `lib/services/actions.ts`                     |
 | کانفیگ (V2Ray)              | `/[org]/?tab=config`                        | `config.view`                                             | `lib/data/digital.ts` → `lib/digital/actions.ts`                       |
+| فرم‌ها و درخواست‌ها          | `/[org]/forms`, `/new`, `/[id]`, `/[id]/print` | `forms.view`                                           | `lib/data/forms.ts` → `lib/forms/actions.ts`                           |
+| تأیید و بررسی فرم‌ها        | same pages (action panels)                   | `forms.approve` / `forms.review`                          | RPCs `decide_form_manager`, `decide_form`                              |
+| مدیریت فرم‌ها               | `/[org]/admin/forms`                         | `forms.manage`                                            | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`               |
 | برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
 | همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
 | گزارش ناهار                 | `/[org]/admin`                              | `reports.lunch`                                           | `lib/data/admin-report.ts`                                             |
@@ -179,6 +187,12 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 - Category-aware capabilities (`lunch.view`, `menu.manage`, `reports.lunch`,
   `services.view`, `services.manage`, `reports.services`) resolve a per-category
   scope via `access.categoryScope(capability, categoryId)`.
+- Forms use four capabilities: `forms.view` (submit + own forms),
+  `forms.approve` (team manager step; `team`/`all`), `forms.review` (routed
+  final decision; `team`/`all`) and `forms.manage` (all forms + templates).
+  Status changes only happen through security-definer RPCs, never direct
+  updates; signatures are PNG data URLs and attachments live in the private
+  `form-attachments` bucket (signed upload/read URLs).
 - Role changes and password resets use the service-role key through server
   actions only — RLS cannot write `app_metadata`.
 - **Organizations (Phase 0, in progress):** `organizations`,
@@ -296,3 +310,8 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   are in. Still pending: `/join/[token]`, members/settings (branding) pages and
   org-scoping the last service-role reads. Do not add tenant tables without
   `organization_id`.
+
+  Forms (Phase 0-complete): `/[org]/forms` + `/[org]/admin/forms` are in, with
+  the `forms.*` capabilities seeded for every org, snapshotted submission data,
+  manager/reviewer signatures, signed-URL attachments and an A4 print route under
+  `app/(print)/` that deliberately bypasses the sidebar shell.

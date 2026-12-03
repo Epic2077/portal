@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Vazirmatn } from "next/font/google";
-import { Toaster } from "sonner";
+
+import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 
 import "vazirmatn-soft/index.css";
 
@@ -94,6 +96,7 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
+      suppressHydrationWarning
       className={`
         ${vazirmatn.variable}
         ${geistSans.variable}
@@ -102,8 +105,15 @@ export default function RootLayout({
       `}
     >
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
-        {children}
-        <Toaster dir="rtl" position="top-center" richColors />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

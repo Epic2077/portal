@@ -389,6 +389,16 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   hosts the create form. A bare `/{org}` lands on the org board
   (`/{org}/org`) when the caller has `org.board.view`; `?tab=…` links keep the
   lunch/services/config tabs.
+- `*_forms_workflow.sql` + `/[org]/forms` and `/[org]/admin/forms` add the
+  employee request workflow: built-in and custom (`form_types`) templates, a
+  composer with a drawn signature pad and up to five attachments uploaded to
+  the private `form-attachments` bucket via signed URLs, the two-step
+  manager → routed-role workflow (approve/reject RPCs, no direct status
+  writes), a timeline, and a dedicated A4 `/[org]/forms/[id]/print` route that
+  prints answers, signatures and image attachments for PDF export. Snapshots of
+  the template, requester/manager names and signatures keep old printouts
+  stable. Capabilities: `forms.view`, `forms.approve`, `forms.review`,
+  `forms.manage`; custom templates can override a built-in slug.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

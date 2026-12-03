@@ -14,10 +14,7 @@ import {
   type NavMainSubItem,
 } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-import {
-  OrgSwitcher,
-  type OrgSwitcherOrg,
-} from "@/components/org-switcher";
+import { OrgSwitcher, type OrgSwitcherOrg } from "@/components/org-switcher";
 import {
   Sidebar,
   SidebarContent,
@@ -40,6 +37,7 @@ export type SidebarSections = {
   services: boolean;
   config: boolean;
   directory: boolean;
+  forms: boolean;
 };
 
 /**
@@ -118,6 +116,15 @@ function buildNav(
       isActive: false,
       slug: "services",
       tag: "سفارش",
+    });
+  }
+  if (sections.forms) {
+    employeeItems.push({
+      title: "درخواست ها",
+      isActive: false,
+      slug: "forms",
+      url: orgPath("/forms"),
+      tag: "درخواست",
     });
   }
   if (sections.config) {
@@ -230,6 +237,16 @@ function buildNav(
       slug: "admin-events",
       url: orgPath("/admin/events"),
       tag: "رویداد",
+    });
+  }
+
+  if (scopes["forms.manage"] !== "none") {
+    adminItems.push({
+      title: "مدیریت فرم‌ها",
+      isActive: false,
+      slug: "admin-forms",
+      url: orgPath("/admin/forms"),
+      tag: "فرم",
     });
   }
 

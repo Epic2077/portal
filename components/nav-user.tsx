@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { useTheme } from "next-themes";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -10,7 +11,12 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -26,6 +32,10 @@ import {
   ChevronsUpDownIcon,
   KeyRoundIcon,
   LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SunIcon,
+  SunMoonIcon,
   UserIcon,
 } from "lucide-react";
 
@@ -43,6 +53,7 @@ export function NavUser({
   teamManager?: boolean;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const { theme, setTheme } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -120,6 +131,32 @@ export function NavUser({
                 داشبورد
               </DropdownMenuItem>
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="[&>svg:last-child]:rotate-180">
+                <SunMoonIcon />
+                ظاهر
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent side="left">
+                <DropdownMenuRadioGroup
+                  value={theme ?? "system"}
+                  onValueChange={(value) => setTheme(value as string)}
+                >
+                  <DropdownMenuRadioItem value="system">
+                    <MonitorIcon />
+                    سیستم
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="light">
+                    <SunIcon />
+                    روشن
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">
+                    <MoonIcon />
+                    تاریک
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
