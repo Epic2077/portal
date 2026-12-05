@@ -609,18 +609,57 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
 
 ### Phase 1 — Projects foundation — پایه پروژه‌ها
 
+- **Status:** ✅ delivered; extended task workflow is implemented in code and
+  requires the workflow and project timer summary migrations to be applied.
 - **Goal:** projects exist and members can see them.
-- **Features:** A1, A2.
-- **Deliverables:** migration `projects_core.sql` (`projects`,
-  `project_members`, RLS via grants); `lib/data/projects.ts`;
-  `/projects` list + create dialog; sidebar section «کار و پروژه‌ها».
-- **Capabilities:** `projects.view`, `projects.manage`.
+- **Features:** A1, A2 (+ shipped workflow/card foundations).
+- **Deliverables:** migrations `projects_core.sql` and
+  `project_workflow_analytics.sql` and `project_timer_summary.sql`
+  (`projects`, `project_members`,
+  `project_tasks`, `project_columns`, `project_task_members`,
+  `project_task_events`, `project_task_time_entries`, RLS and RPCs);
+  `lib/data/projects.ts`; `/[org]/projects` filterable dashboard;
+  `/[org]/projects/new`; `/[org]/projects/[id]` single-header Kanban board with
+  collapsible members/progress/settings; `/[org]/tasks` cross-project
+  «کارهای من»; dashboard project/task timer picker with project totals across
+  all contributors; sidebar section «کار و پروژه‌ها».
+- **Capabilities:** `projects.view` (`self/team/all`), `projects.manage`
+  (`none/all`). Employees default to `self`, managers to `team`, CEO/admin to
+  `all`; creators always manage their own project.
+- **Visibility:** `project_members` rows are either one individual
+  (`user_id`) or one whole team (`department_id`), and can be combined.
+  Managers with `team` scope see projects involving their managed/own teams;
+  CEO/admin/owner see every project.
+- **Tasks:** project visibility is inherited. Project viewers can create, edit,
+  assign multiple people and teams, set one of seven priorities, and add an
+  optional deadline time. The board supports drag-and-drop, per-column quick
+  add, custom ordered columns, and filters. Deadline countdown/reminder borders
+  and per-user work timers are available on the board and «کارهای من». Completed
+  tasks appear by default in the personal view, with an undo control, expandable
+  details and a direct link back to the task. `project_task_events` and
+  `project_task_time_entries` preserve assignment/status/priority/deadline/
+  column/timer history for future analytics. The task status remains
+  todo/doing/done for consistent open/completed reporting. «کارهای من» groups
+  tasks under their project column names, including custom columns. Starting a
+  new timer atomically stops the user's previous timer in the organization. The
+  main project dashboard can start/stop a timer for a selected open task and
+  shows an indexed, organization-scoped total across all contributors.
+- **Remaining:** independent multi-board workspaces and WIP limits remain Phase
+  2; labels and checklists remain Phase 3.
 - **Depends on:** layered access (done) and Phase 0 (multi-organization).
-- **Verify:** owner creates a project, adds two members; a member sees only
-  their projects; RLS blocks reading others' projects.
+- **Verify:** owner creates a project, adds one team and two individuals; a
+  direct member sees only their projects; a team member sees the team-granted
+  project; a manager sees a project their team member is in; a manager from
+  another team does not; CEO sees all; assign a task to a person and team,
+  add/reorder/delete a custom column, record and stop a work timer, undo a
+  completed task, confirm the event/time rows are written, and compare the
+  dashboard's project total with sessions from multiple contributors; RLS
+  blocks reading other organizations' projects and tasks.
 
 ### Phase 2 — Boards & columns — بردها و ستون‌ها
 
+- **Status:** project-level custom columns and ordering shipped; independent
+  multi-board workspaces and WIP limits are still pending.
 - **Goal:** Kanban boards with drag & drop columns.
 - **Features:** A3, A4, A7.
 - **Deliverables:** `boards_columns.sql` (`boards`, `board_columns`,
@@ -631,12 +670,11 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
 
 ### Phase 3 — Cards core — هسته کارت‌ها
 
-- **Goal:** tasks with assignees, due dates, priority, labels and checklists.
+- **Goal:** richer tasks with labels, checklists and estimates.
 - **Features:** A5, A6, A14, A15, A16, A17, A18.
 - **Deliverables:** `cards.sql` (`cards`, `card_assignees`, `card_labels`,
-  `card_checklists`, priority/due/points columns, policies); card modal with
-  priority, deadline, points and label pickers; «وظایف من» page sorted by
-  deadline and priority.
+  `card_checklists`, points columns, policies); extend the current task editor
+  with points, labels and checklists.
 - **Capabilities:** `tasks.manage`.
 - **Depends on:** Phase 2.
 - **Verify:** create/move/assign a card with priority, deadline, points and
@@ -645,14 +683,34 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
 
 ### Phase 4 — Comments, attachments, activity — نظرات، پیوست‌ها، تاریخچه
 
-- **Goal:** collaboration on cards.
+- **Status:** collaboration is implemented; apply
+  `20261203200000_project_activity_analytics.sql` after the collaboration
+  migration to enable reporting and unread task-card activity in a database.
+- **Goal:** collaboration on existing project tasks.
 - **Features:** A8, A9, A10, F3.
-- **Deliverables:** `card_activity.sql` (`card_comments`,
-  `card_attachments`, `card_events`); Supabase Storage bucket; activity tab.
+- **Deliverables:** `20261203190000_project_collaboration.sql` (task comments, validated
+  project-member mentions, unread in-app notifications, private task
+  attachments and activity events); signed uploads/downloads; task detail page
+  at `/[org]/projects/[id]/tasks/[taskId]` with comments, attachments and
+  activity tabs; in-app links open it as a dialog while direct URLs retain the
+  full-page fallback. Cards show expandable comment previews and a per-user
+  unread activity marker. The «تحلیل کارها» tab at `/[org]/tasks?view=analytics`
+  provides daily, weekly and monthly activity, scoped to self/team/all, with
+  Tehran-time timer overlaps and browser print-to-PDF reports. The analytics
+  migration records project/task description snapshots, comment previews and
+  per-user read markers. The mention inbox remains on `/[org]/tasks`.
 - **Capabilities:** none new.
-- **Depends on:** Phase 3.
-- **Verify:** comment with mention notifies; file upload/download works;
-  every move appears in history.
+- **Depends on:** Phase 1 project/task foundations and its workflow analytics
+  migration and the Phase 4 collaboration migration; Phase 3 card enhancements
+  are not required.
+- **Verify:** only project members can be mentioned; unread mentions are
+  visible and can be marked read; permitted files upload/download through
+  signed URLs; task moves, comments and attachment changes appear in activity;
+  comment previews expand on cards, unread badges clear when opened, task links
+  open a dialog and direct links still load; report filters and PDF output
+  include the selected period's detailed descriptions, updates and timed work.
+  Run lint, type-check and production build. Apply the collaboration migration
+  after workflow analytics and activity analytics after collaboration.
 
 ### Phase 5 — Simple backlog & search — بک‌لاگ ساده و جستجو
 
@@ -759,7 +817,9 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
 
 - **Goal:** managers and members understand the work.
 - **Features:** E1–E7, D8, C-KPIs.
-- **Deliverables:** `analytics_views.sql` (or PostgREST-safe views);
+- **Deliverables:** build on the task event and time-entry history introduced
+  by `project_workflow_analytics.sql`; add `analytics_views.sql` (or
+  PostgREST-safe views);
   `/analytics` with member activity, project progress, workload, call KPIs and
   git KPIs; CSV export.
 - **Capabilities:** `analytics.view`.

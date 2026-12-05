@@ -90,7 +90,13 @@ app/
   [org]/org/                 organization board: pinned posts + overview
   [org]/directory/           colleague directory
   [org]/forms/               request forms: overview, /new composer, [id], /print
+  [org]/projects/            projects dashboard, /new, [id] Kanban + details +
+                             [id]/tasks/[taskId] collaboration page/dialog
+  [org]/@modal/              intercepted task-detail dialog; direct route remains
+                             the full-page fallback
+  [org]/tasks/               cross-project «کارهای من» + ?view=analytics
   (print)/[org]/forms/[id]/print/  A4 print/PDF route without the org shell
+  (print)/[org]/tasks/analytics/print/  A4 activity report print/PDF
   [org]/admin/               capability-gated area (layout redirects if none)
     page.tsx                 lunch report (reports.lunch)
     menu/                    weekly menu, overrides, price/window (menu.manage)
@@ -108,12 +114,13 @@ app/
   login/  change-password/   global username/password auth
   auth/signout/route.ts      clears the session for deactivated accounts
 components/
-  app-sidebar.tsx            capability-driven nav (4 categories, Persian tags)
+  app-sidebar.tsx            capability-driven nav (سازمان، خدمات، کار و پروژه‌ها، گزارش‌ها، مدیریت)
   org-switcher.tsx           shadcn-style org switcher in the sidebar header
   nav-main.tsx  nav-user.tsx
   tabs/tab-content.tsx       employee tabs
   lunch/  services/  digital/  admin/   feature components
   forms/                     composer, signature pad, detail, print sheet
+  projects/                  project grid, dynamic Kanban, task assignment and timers
   shared/persian-calendar.tsx          Persian date helpers (client-safe)
   ui/                        shadcn primitives (single source for UI atoms)
 lib/
@@ -122,6 +129,7 @@ lib/
   data/     server-only Supabase loaders per module (no JSX)
   lunch/ services/ digital/  "use server" actions + module types
   forms/    templates, shared types, submit/upload/decision actions
+  projects/ types, create/update/member/task actions
   supabase/ client (browser), server (RSC/actions), admin (service role),
             proxy (session refresh), env, models (app types), types (DB types)
   v2ray/xui.ts              3x-ui panel client (server-only)
@@ -142,6 +150,10 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | فرم‌ها و درخواست‌ها          | `/[org]/forms`, `/new`, `/[id]`, `/[id]/print` | `forms.view`                                           | `lib/data/forms.ts` → `lib/forms/actions.ts`                           |
 | تأیید و بررسی فرم‌ها        | same pages (action panels)                   | `forms.approve` / `forms.review`                          | RPCs `decide_form_manager`, `decide_form`                              |
 | مدیریت فرم‌ها               | `/[org]/admin/forms`                         | `forms.manage`                                            | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`               |
+| پروژه‌ها                    | `/[org]/projects`, `/new`, `/[id]`           | `projects.view` (self/team/all)                           | `lib/data/projects.ts` → `lib/projects/actions.ts`                     |
+| کارهای من                   | `/[org]/tasks`                               | `projects.view`                                           | `lib/data/projects.ts`                                                 |
+| تحلیل کارها                 | `/[org]/tasks?view=analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts`                                                 |
+| مدیریت همه پروژه‌ها          | same project pages                           | `projects.manage` (`all`)                                 | RPCs `update_project`, `set_project_archived`, member RPCs             |
 | برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
 | همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
 | گزارش ناهار                 | `/[org]/admin`                              | `reports.lunch`                                           | `lib/data/admin-report.ts`                                             |
@@ -193,6 +205,19 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   Status changes only happen through security-definer RPCs, never direct
   updates; signatures are PNG data URLs and attachments live in the private
   `form-attachments` bucket (signed upload/read URLs).
+- Projects use `projects.view` with `self | team | all`: employees see projects
+  they belong to (directly or through a team grant), managers with `team` also
+  see projects their team members are in (and projects granted to their teams),
+  and CEO/admin/owner with `all` see every project. `projects.manage = all`
+  (admin/owner) manages any project; project creators always manage their own.
+  Visibility rows are `project_members` rows with either `user_id` (individual)
+  or `department_id` (whole team). Tasks inherit project visibility; project
+  creators/admins decide project membership, while project viewers can create,
+  edit and move tasks. The workflow migration adds ordered per-project columns,
+  multi-person/team task assignments, due times, persisted work sessions and
+  append-only task/project events. Default columns preserve todo/doing/done
+  semantics for existing filters and analytics. `/[org]/tasks` includes completed
+  work by default, with undo, details and a link back to its board.
 - Role changes and password resets use the service-role key through server
   actions only — RLS cannot write `app_metadata`.
 - **Organizations (Phase 0, in progress):** `organizations`,
@@ -315,3 +340,36 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   the `forms.*` capabilities seeded for every org, snapshotted submission data,
   manager/reviewer signatures, signed-URL attachments and an A4 print route under
   `app/(print)/` that deliberately bypasses the sidebar shell.
+
+  Projects (Phase 1 with workflow/card foundations): `projects`,
+  `project_members`, `project_tasks`, `project_columns` and
+  `project_task_members` implement project visibility, dynamic Kanban columns,
+  multi-person/team task assignments and seven priorities. Task deadline
+  countdowns/reminders and user work timers are on the board and `/[org]/tasks`;
+  `project_task_events` and `project_task_time_entries` persist analytics-ready
+  history. Project membership/settings stay in the collapsed «جزئیات پروژه»
+  disclosure. The cross-project «کارهای من» view groups tasks by their project
+  column names. Each user has one active timer per organization; starting a
+  different task closes the previous session. The workflow features require
+  `20261203170000_project_workflow_analytics.sql`; before it is applied the
+  project board falls back to the original three statuses and single assignee.
+  The `/[org]/projects` dashboard also has a project/task timer picker; project
+  totals include every visible contributor through the
+  `get_project_task_time_summary` RPC and require
+  `20261203180000_project_timer_summary.sql`.
+  Task collaboration lives at `/[org]/projects/[id]/tasks/[taskId]`:
+  comments can notify selected project members, private attachments use
+  signed uploads and downloads, and the activity tab combines task, comment
+  and attachment events. In-app board links open this route in a dialog; a
+  direct URL remains a full-page fallback. Task cards show expandable recent
+  comments and unread activity badges, cleared when the task or comments are
+  opened. `/[org]/tasks` shows unread mention notifications.
+  Apply `20261203190000_project_collaboration.sql` after
+  `20261203170000_project_workflow_analytics.sql` to enable collaboration.
+  The «تحلیل کارها» tab at `/[org]/tasks?view=analytics` reports daily, weekly
+  (Saturday–Friday) and monthly events and tracked time in Tehran time. Employees
+  see themselves, team managers see their team, and all-scope access sees the
+  organization. Its browser print route supports Save as PDF. Apply
+  `20261203200000_project_activity_analytics.sql` after collaboration to enable
+  project/task description snapshots, comment previews and per-user unread
+  activity markers.
