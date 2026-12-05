@@ -399,6 +399,41 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   the template, requester/manager names and signatures keep old printouts
   stable. Capabilities: `forms.view`, `forms.approve`, `forms.review`,
   `forms.manage`; custom templates can override a built-in slug.
+- `*_projects_core.sql` and `*_project_workflow_analytics.sql` implement
+  roadmap Phase 1: projects with individual/team visibility, manager visibility
+  over team projects, and CEO/admin/owner `projects.view = all`. Creators manage
+  their own project; `projects.manage = all` covers the admin console cases.
+  The Jira-style project board supports ordered project-specific columns,
+  drag-and-drop, task editing, multi-person/team assignments, seven priorities
+  and optional deadline times. Deadline countdown/reminder borders and
+  per-user work timers appear on the board and `/[org]/tasks`. Completed work is
+  included by default in «کارهای من», with undo, expandable details and a link
+  back to its board. `project_task_events` and `project_task_time_entries`
+  persist task/column/assignment/timer history for future analytics.
+  «کارهای من» groups tasks by their project column names, including custom
+  columns, and starting a timer closes the user's previous active session. The
+  latest workflow migration must be applied to enable these additions; the app
+  retains the original three-column/single-assignee fallback until then. The
+  dashboard timer picker selects an active project and task, and
+  `*_project_timer_summary.sql` provides an indexed, project-scoped total across
+  every contributor, including running sessions.
+- `20261203190000_project_collaboration.sql` adds project task comments,
+  validated member mentions with unread in-app notifications, private
+  attachments uploaded through signed URLs, and comment/attachment activity
+  events. Task detail links open a Jira-style dialog while direct task URLs
+  retain the full-page fallback. Project and My Jobs cards show expandable
+  comment previews and unread activity badges; opening a task or its comment
+  preview marks the activity as read.
+  Apply it after `20261203170000_project_workflow_analytics.sql` to enable the
+  database-backed collaboration features.
+- `20261203200000_project_activity_analytics.sql` adds project/task description
+  snapshots, efficient recent-comment previews and per-user unread activity
+  tracking. `/[org]/tasks?view=analytics` provides daily, Saturday–Friday
+  weekly and monthly reports, scoped to self/team/all through `projects.view`.
+  Tracked intervals are clipped to the selected Tehran-time period; the
+  print-only `/[org]/tasks/analytics/print` route uses the browser's print
+  dialog to save A4 PDF reports, including detailed daily updates and timer
+  entries. Apply it after `20261203190000_project_collaboration.sql`.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

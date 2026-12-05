@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   BarChart3Icon,
+  BriefcaseIcon,
   Building2Icon,
   ShieldCheckIcon,
   User,
@@ -38,6 +39,7 @@ export type SidebarSections = {
   config: boolean;
   directory: boolean;
   forms: boolean;
+  projects: boolean;
 };
 
 /**
@@ -97,6 +99,33 @@ function buildNav(
       icon: <Building2Icon />,
       isActive: true,
       items: orgItems,
+    });
+  }
+
+  if (sections.projects) {
+    nav.push({
+      title: "کار و پروژه‌ها",
+      label: "کار و پروژه‌ها",
+      tag: "کارها",
+      url: "#",
+      icon: <BriefcaseIcon />,
+      isActive: true,
+      items: [
+        {
+          title: "پروژه‌ها",
+          isActive: false,
+          slug: "projects",
+          url: orgPath("/projects"),
+          tag: "پروژه",
+        },
+        {
+          title: "کارهای من",
+          isActive: false,
+          slug: "project-tasks",
+          url: orgPath("/tasks"),
+          tag: "کارها",
+        },
+      ],
     });
   }
 

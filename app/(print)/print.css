@@ -298,6 +298,20 @@
   color: #7b8794;
 }
 
+.jobs-report-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.jobs-report-warning {
+  border: 1px solid #f3c969;
+  border-radius: 8px;
+  background: #fffbeb;
+  padding: 8px 10px;
+  color: #92400e;
+  font-size: 9pt;
+}
+
 @media print {
   .print-root {
     background: #ffffff;

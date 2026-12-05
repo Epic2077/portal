@@ -29,6 +29,8 @@ export const CAPABILITIES = [
   "forms.approve",
   "forms.review",
   "forms.manage",
+  "projects.view",
+  "projects.manage",
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -64,6 +66,8 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "forms.approve": "تأیید مدیر تیم",
   "forms.review": "بررسی درخواست‌های ارجاع‌شده",
   "forms.manage": "مدیریت فرم‌ها",
+  "projects.view": "مشاهده پروژه‌ها",
+  "projects.manage": "مدیریت همه پروژه‌ها",
 };
 
 export const CAPABILITY_DESCRIPTIONS: Record<Capability, string> = {
@@ -93,6 +97,9 @@ export const CAPABILITY_DESCRIPTIONS: Record<Capability, string> = {
   "forms.approve": "تأیید یا رد درخواست اعضای تیم و انتخاب مقصد ارجاع",
   "forms.review": "بررسی و تصمیم نهایی درباره درخواست‌های ارجاع‌شده",
   "forms.manage": "همه درخواست‌ها و قالب‌های فرم سازمان",
+  "projects.view":
+    "دیدن پروژه‌های خودم، پروژه‌های تیم (مدیر) یا همه پروژه‌ها (مدیرعامل)",
+  "projects.manage": "ویرایش، بایگانی و مدیریت اعضای همه پروژه‌های سازمان",
 };
 
 /** Scopes a grant may use for each capability. */
@@ -123,6 +130,8 @@ export const CAPABILITY_SCOPES: Record<Capability, Scope[]> = {
   "forms.approve": ["none", "team", "all"],
   "forms.review": ["none", "team", "all"],
   "forms.manage": ["none", "all"],
+  "projects.view": ["none", "self", "team", "all"],
+  "projects.manage": ["none", "all"],
 };
 
 /** Capabilities that only make sense with the "all" scope. */
@@ -177,6 +186,7 @@ export const EMPLOYEE_SECTION_CAPABILITIES: Capability[] = [
   "directory.view",
   "org.board.view",
   "forms.view",
+  "projects.view",
 ];
 
 export const CAPABILITY_GROUPS: {
@@ -201,6 +211,10 @@ export const CAPABILITY_GROUPS: {
       "forms.review",
       "forms.manage",
     ],
+  },
+  {
+    title: "کار و پروژه‌ها",
+    capabilities: ["projects.view", "projects.manage"],
   },
   {
     title: "برد سازمان",
@@ -296,6 +310,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "directory.view": "all",
     "org.board.view": "all",
     "forms.view": "all",
+    "projects.view": "self",
   },
   manager: {
     ...emptyScopes(),
@@ -313,6 +328,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "forms.view": "all",
     "forms.approve": "team",
     "forms.review": "team",
+    "projects.view": "team",
   },
   ceo: {
     ...emptyScopes(),
@@ -329,6 +345,7 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "forms.view": "all",
     "forms.approve": "all",
     "forms.review": "all",
+    "projects.view": "all",
   },
   admin: {
     ...emptyScopes(),
@@ -353,6 +370,8 @@ export const ROLE_DEFAULT_SCOPES: Record<AppRole, ScopeMap> = {
     "forms.approve": "all",
     "forms.review": "all",
     "forms.manage": "all",
+    "projects.view": "all",
+    "projects.manage": "all",
   },
   owner: allScopes(),
 };
