@@ -57,8 +57,9 @@ Before writing framework code, read the version-matched guide under
 
 - **`proxy.ts`, not `middleware.ts`.** Root `proxy.ts` delegates to
   `lib/supabase/proxy.ts`, which refreshes the session with `getClaims()` and
-  redirects unauthenticated traffic to `/login`. Never use `getSession()` for
-  authorization — it trusts the cookie.
+  redirects unauthenticated traffic to `/login` (only `/login` and `/join/*` are
+  reachable without a session — invite links are the sign-up surface). Never use
+  `getSession()` for authorization — it trusts the cookie.
 - **Blocking layouts opt out of instant rendering** with `export const instant = false`
   (`app/[org]/layout.tsx`, `app/[org]/admin/layout.tsx`, `app/page.tsx`,
   `app/orgs/page.tsx`). Do not wrap the sidebar in `<Suspense>` inside
@@ -116,8 +117,9 @@ app/
                              general (home page) + creator-only soft delete (org.manage)
     config/                  V2Ray admin (digital.manage)
     events/                  main/secondary org events (org.events.manage)
-  join/[token]/              invite acceptance (signed-out → /login?next=…)
-  login/  change-password/   global username/password auth
+  join/[token]/              invite page: signed-out visitors get the
+                             self-signup form, signed-in users just accept
+  login/  change-password/   global username/password auth (no open signup)
   auth/signout/route.ts      clears the session for deactivated accounts
 components/
   app-sidebar.tsx            capability-driven nav (سازمان، خدمات، کار و پروژه‌ها، گزارش‌ها، مدیریت)
@@ -172,7 +174,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | کاربران                     | `/[org]/admin/users`, `…/export`            | `users.view` / `users.manage`                             | `lib/data/admin-users.ts` → page actions                               |
 | اعضا و دعوت‌ها               | `/[org]/admin/members`                      | `org.members.manage` / `org.members.invite`               | `lib/data/admin-members.ts` → `app/[org]/admin/members/actions.ts`     |
 | تنظیمات سازمان              | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
-| پذیرش دعوت                  | `/join/[token]`                             | invite token holder                                       | `app/join/actions.ts` → `accept_organization_invite()`                 |
+| پذیرش دعوت                  | `/join/[token]`                             | invite token holder (public)                              | `app/join/actions.ts` → self-signup + `accept_organization_invite()`   |
 | دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`                     | `lib/data/admin-permissions.ts`                                        |
 | کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
 | مدیریت رویدادها             | `/[org]/admin/events`                       | `org.events.manage`                                       | `lib/data/admin-events.ts` → `app/[org]/admin/events/actions.ts`       |
@@ -237,8 +239,13 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   (validated membership), and `createClient()` forwards them. Any signed-in user
   can create one free org via `/orgs`. Members and invite links live at
   `/[org]/admin/members` (`org.members.manage` / `org.members.invite`) and
-  `/join/[token]` accepts a hashed token (signed-out users round-trip through
-  `/login?next=…`). Branding (name, tagline, logo upload to the public
+  `/join/[token]` accepts a hashed token: a signed-in user just joins, while a
+  signed-out visitor gets a **self-signup form** (name, username, email,
+  password) — the server action creates the account with the service role,
+  signs them in and joins through the same RPC, because no account exists for
+  them yet (`preview_organization_invite_public()` is the only `anon`-callable
+  RPC and never returns the invited email or tenant data). Branding (name,
+  tagline, logo upload to the public
   `org-assets` bucket, colour behind the logo tile) is `/[org]/admin/settings`
   behind `org.manage`; an empty logo renders `/logo/logo.png` and an empty colour
   keeps the tile transparent. **Organization modules** are product toggles

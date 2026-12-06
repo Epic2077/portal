@@ -65,8 +65,12 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isLoginRoute = pathname === "/login";
+  // Invite links are the only sign-up surface: a visitor without an account has
+  // to reach the join page to create one.
+  const isJoinRoute =
+    pathname === "/join" || pathname.startsWith("/join/");
 
-  if (!claims && !isLoginRoute) {
+  if (!claims && !isLoginRoute && !isJoinRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

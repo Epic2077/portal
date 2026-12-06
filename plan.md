@@ -479,6 +479,18 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   them, so the org and its data disappear for all members, the free-org quota is
   freed and the original slug becomes available again (`<slug>-del-<timestamp>`
   is kept for support).
+- Invite links double as the sign-up path: `/[org]/admin/members` (and the
+  onboarding wizard) issue links that open `/join/[token]`. A signed-in visitor
+  accepts and becomes a member; a signed-out visitor gets a self-signup form
+  (full name, username, email, password) because no account exists for them yet.
+  `registerWithInvite` reads the invite row with the service role, validates
+  revoked/expired/exhausted/org-status and the email binding, creates the auth
+  user (`email_confirm`, role `employee`), clears `must_change_password`, signs
+  the browser in and then calls `accept_organization_invite()` — the RPC still
+  owns the final word and assigns the membership role from the invite. The proxy
+  lets `/login` and `/join/*` load without a session, and the only
+  `anon`-callable function is `preview_organization_invite_public()`, which
+  returns just the org name, slug, role and whether an email is required.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

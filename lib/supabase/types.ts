@@ -1368,6 +1368,10 @@ export type Database = {
         Args: { p_organization_id: string };
         Returns: undefined;
       };
+      preview_organization_invite_public: {
+        Args: { p_token: string };
+        Returns: Json;
+      };
       my_effective_access: {
         Args: Record<PropertyKey, never>;
         Returns: {

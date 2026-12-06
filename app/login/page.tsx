@@ -42,8 +42,8 @@ export default function LoginPage({
         </Suspense>
 
         <p className="mt-6 border-t pt-4 text-center text-[11px] leading-5 text-muted-foreground">
-          حساب کاربری توسط واحد اداری ساخته می‌شود. در صورت نداشتن حساب با مدیر
-          سیستم تماس بگیرید.
+          اگر لینک دعوت سازمان دارید، از همان لینک حساب بسازید. در غیر این صورت
+          حساب کاربری توسط واحد اداری ساخته می‌شود.
         </p>
       </div>
     </div>

@@ -131,6 +131,10 @@ Order matters:
 35. `*_organization_soft_delete.sql` — adds `archived_at` / `archived_by`, a
     trigger that keeps org status changes creator-only, and the
     `archive_organization(uuid)` RPC used by «منطقه خطر» in org settings
+36. `*_organization_invite_self_signup.sql` — adds
+    `preview_organization_invite_public(text)`, the only `anon`-callable RPC:
+    it lets a signed-out visitor see the invited org and create an account
+    from the invite link (no email/tenant data is exposed)
 
 ## 3. Create employee accounts
 
