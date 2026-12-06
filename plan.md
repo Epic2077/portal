@@ -465,6 +465,20 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   checklist and links back to the wizard. Disabled modules disappear from the
   sidebar; `requireOrgModule()` redirects direct URLs to the org home, while
   capabilities/RLS remain the authorization layer.
+- Organization settings are real settings: «تنظیمات عمومی» picks the landing
+  page of `/{org}` (`settings.home`: org board vs employee tabs), and «منطقه
+  خطر» soft-deletes the org. Deletion is **creator-only** and needs two
+  confirmations (reveal the panel, then type the exact slug + tick the
+  acknowledgement + confirm the browser dialog). `deleteOrganization` re-checks
+  `org.manage = all`, compares `organizations.created_by` with the signed-in
+  user, and calls the `archive_organization(uuid)` RPC from
+  `20261206140000_organization_soft_delete.sql`; that migration also adds
+  `archived_at`/`archived_by` and the `protect_organization_status` trigger, so
+  even a crafted request from another owner cannot change the status. Archived
+  orgs stay in the database (restorable by support) but every resolver ignores
+  them, so the org and its data disappear for all members, the free-org quota is
+  freed and the original slug becomes available again (`<slug>-del-<timestamp>`
+  is kept for support).
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

@@ -318,6 +318,8 @@ export type Database = {
           is_default: boolean;
           created_by: string | null;
           settings: Json;
+          archived_at: string | null;
+          archived_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -330,6 +332,8 @@ export type Database = {
           is_default?: boolean;
           created_by?: string | null;
           settings?: Json;
+          archived_at?: string | null;
+          archived_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -340,6 +344,8 @@ export type Database = {
           plan?: string;
           is_default?: boolean;
           settings?: Json;
+          archived_at?: string | null;
+          archived_by?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1357,6 +1363,10 @@ export type Database = {
       normalize_username: {
         Args: { p_username: string };
         Returns: string | null;
+      };
+      archive_organization: {
+        Args: { p_organization_id: string };
+        Returns: undefined;
       };
       my_effective_access: {
         Args: Record<PropertyKey, never>;

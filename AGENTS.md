@@ -112,7 +112,8 @@ app/
     forms/                   all requests + custom templates (forms.manage)
     members/                 org members + invite links (org.members.*)
     permissions/             role matrix + categories; teams/[id]; people/[id]
-    settings/                org profile + branding + module toggles (org.manage)
+    settings/                org profile + branding + module toggles +
+                             general (home page) + creator-only soft delete (org.manage)
     config/                  V2Ray admin (digital.manage)
     events/                  main/secondary org events (org.events.manage)
   join/[token]/              invite acceptance (signed-out → /login?next=…)
@@ -248,8 +249,22 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   `lib/org/modules.ts` is the client-safe catalogue, `lib/org/current.ts`
   (`requireOrgModule`) guards module-owned pages, and the sidebar hides
   disabled modules — capabilities stay the authorization layer, so a hidden
-  module remains protected by RLS/capability checks. Still pending: org-scoping
-  the remaining service-role reads.
+  module remains protected by RLS/capability checks. **General settings** add
+  `organizations.settings.home` (`board` = the org board, `tabs` = the employee
+  lunch/services/config tabs) as the landing page for `/{org}`.
+  **Organization deletion is a creator-only soft delete:** «منطقه خطر» in
+  `/[org]/admin/settings` reveals a two-step confirmation (typed slug +
+  acknowledgement + `window.confirm`) and calls `archive_organization(uuid)`,
+  which sets `status = 'archived'` plus `archived_at`/`archived_by` after
+  checking `organizations.created_by` and frees the slug (renamed to
+  `<slug>-del-<timestamp>`, original kept in `settings.archived_slug`). The trigger
+  `protect_organization_status` blocks any other status change from an
+  authenticated session, so a promoted owner cannot archive it either. Every
+  resolver (`is_org_member`, `my_organizations`, `my_organization_by_slug`,
+  `current_organization_id`) only accepts `status = 'active'`, so the org
+  disappears for all members while the rows stay in place for support/restore
+  (service role can flip the status back). Still pending: org-scoping the
+  remaining service-role reads.
 
 ## 6. Data & mutation conventions
 

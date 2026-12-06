@@ -4,20 +4,27 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { currentOrganizationId, orgBasePath } from "@/lib/auth/org-path";
-import { readOrgModules, type OrgModuleKey, type OrgModules } from "@/lib/org/modules";
+import {
+  readOrgHome,
+  readOrgModules,
+  type OrgHome,
+  type OrgModuleKey,
+  type OrgModules,
+} from "@/lib/org/modules";
 import { createClient } from "@/lib/supabase/server";
 
-export type CurrentOrgModules = {
+export type CurrentOrg = {
   organizationId: string;
   modules: OrgModules;
+  home: OrgHome;
 };
 
 /**
- * Modules of the request's active org. Cached per request so every guarded page
- * and the layout share one read.
+ * Modules/settings of the request's active org. Cached per request so every
+ * guarded page and the layout share one read.
  */
 export const getCurrentOrgModules = cache(
-  async (): Promise<CurrentOrgModules | null> => {
+  async (): Promise<CurrentOrg | null> => {
     const organizationId = await currentOrganizationId();
     if (!organizationId) {
       return null;
@@ -31,10 +38,18 @@ export const getCurrentOrgModules = cache(
       .maybeSingle();
 
     if (error || !data) {
-      return { organizationId, modules: readOrgModules(null) };
+      return {
+        organizationId,
+        modules: readOrgModules(null),
+        home: readOrgHome(null),
+      };
     }
 
-    return { organizationId, modules: readOrgModules(data.settings) };
+    return {
+      organizationId,
+      modules: readOrgModules(data.settings),
+      home: readOrgHome(data.settings),
+    };
   },
 );
 

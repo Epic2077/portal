@@ -142,3 +142,14 @@ export function readOrgProfile(settings: unknown): OrgProfile {
     onboardedAt: text(record.onboarded_at),
   };
 }
+
+export type OrgHome = "board" | "tabs";
+
+/** Where members land when they open the org root. */
+export function readOrgHome(settings: unknown): OrgHome {
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    return "board";
+  }
+  const record = settings as Record<string, unknown>;
+  return record.home === "tabs" ? "tabs" : "board";
+}

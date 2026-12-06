@@ -128,6 +128,9 @@ Order matters:
 34. `*_project_team_manager_visibility.sql` — backfills `projects.view = team`
     grants for `team_manager` subjects so department managers see their team's
     projects and worklog even with an `employee` account role
+35. `*_organization_soft_delete.sql` — adds `archived_at` / `archived_by`, a
+    trigger that keeps org status changes creator-only, and the
+    `archive_organization(uuid)` RPC used by «منطقه خطر» in org settings
 
 ## 3. Create employee accounts
 

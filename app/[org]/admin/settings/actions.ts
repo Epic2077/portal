@@ -1,6 +1,8 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { AdminFormState } from "@/lib/admin/types";
@@ -124,7 +126,8 @@ async function writeSettings(
   return { ok: "تنظیمات سازمان ذخیره شد." };
 }
 
-export async function updateOrganizationBranding(  _state: AdminFormState,
+export async function updateOrganizationBranding(
+  _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const context = await requireManageContext();
@@ -202,6 +205,102 @@ export async function updateOrganizationBranding(  _state: AdminFormState,
   });
 }
 
+/** Saves the general org preference (members' landing page). */
+export async function updateOrganizationGeneral(
+  _state: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const context = await requireManageContext();
+  if ("error" in context) {
+    return { error: context.error };
+  }
+
+  const home = formData.get("home") === "tabs" ? "tabs" : "board";
+  const settings = await readSettings(context.organizationId);
+  if (!settings) {
+    return { error: "تنظیمات سازمان خوانده نشد." };
+  }
+
+  settings.home = home;
+  return writeSettings(context.organizationId, { settings });
+}
+
+const DeleteOrgSchema = z.object({
+  slug: z.string().trim().min(1, "نشانی سازمان را وارد کنید.").max(40),
+  acknowledge: z.boolean(),
+});
+
+/**
+ * Soft-deletes the organization. Only the account that created the org may do
+ * this; the row and all tenant data stay in the database, but the org is
+ * archived and disappears for every member (RLS and the org resolvers only
+ * accept `status = 'active'`).
+ */
+export async function deleteOrganization(input: {
+  slug: string;
+  acknowledge: boolean;
+}): Promise<AdminFormState> {
+  const access = await getMyAccess();
+  if (access.scopes["org.manage"] !== "all") {
+    return { error: "برای حذف سازمان به دسترسی مدیریت سازمان نیاز دارید." };
+  }
+
+  const organizationId = await currentOrganizationId();
+  if (!organizationId) {
+    return { error: "سازمان فعال مشخص نیست." };
+  }
+
+  const parsed = DeleteOrgSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "اطلاعات حذف معتبر نیست.",
+    };
+  }
+  if (!parsed.data.acknowledge) {
+    return { error: "تأیید حذف سازمان را علامت بزنید." };
+  }
+
+  const supabase = await createClient(organizationId);
+  const { data: org, error: readError } = await supabase
+    .from("organizations")
+    .select("id, slug, status, created_by")
+    .eq("id", organizationId)
+    .maybeSingle();
+
+  if (readError || !org) {
+    return { error: "سازمان پیدا نشد." };
+  }
+  if (org.status !== "active") {
+    return { error: "این سازمان قبلاً حذف شده است." };
+  }
+  // Strictly the creator: an owner promoted later cannot delete it.
+  if (!org.created_by || org.created_by !== access.userId) {
+    return { error: "فقط سازنده سازمان می‌تواند آن را حذف کند." };
+  }
+  if (parsed.data.slug.toLowerCase() !== org.slug) {
+    return { error: "نشانی سازمان را دقیقاً مطابق نامک وارد کنید." };
+  }
+
+  const { error: archiveError } = await supabase.rpc("archive_organization", {
+    p_organization_id: organizationId,
+  });
+
+  if (archiveError) {
+    console.error("deleteOrganization failed", archiveError);
+    if (archiveError.message.includes("only_org_creator_can_delete")) {
+      return { error: "فقط سازنده سازمان می‌تواند آن را حذف کند." };
+    }
+    if (archiveError.message.includes("organization_not_active")) {
+      return { error: "این سازمان قبلاً حذف شده است." };
+    }
+    return { error: "حذف سازمان انجام نشد. دوباره تلاش کنید." };
+  }
+
+  revalidatePath("/orgs");
+  revalidatePath("/");
+  redirect("/orgs");
+}
+
 /** Turns organization modules on/off from the settings page. */
 export async function updateOrganizationModules(
   _state: AdminFormState,
@@ -226,7 +325,8 @@ export async function updateOrganizationModules(
   return writeSettings(context.organizationId, { settings });
 }
 
-export async function uploadOrgLogo(  _state: AdminFormState,
+export async function uploadOrgLogo(
+  _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const context = await requireManageContext();

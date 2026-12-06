@@ -59,14 +59,16 @@ async function LunchRoute({
 
   const [{ org }, params] = await Promise.all([routeParams, searchParams]);
   const access = await getMyAccess();
-  const modules =
-    (await getCurrentOrgModules())?.modules ?? DEFAULT_ORG_MODULES;
+  const current = await getCurrentOrgModules();
+  const modules = current?.modules ?? DEFAULT_ORG_MODULES;
+  const home = current?.home ?? "board";
 
-  // Landing page: open the org board by default. Tab links (`?tab=…`) and lunch
-  // month links (`?y=&m=`) keep the employee tabs, and users without
-  // `org.board.view` fall through to their first available tab.
+  // Landing page: open the org board by default (owners can switch the org home
+  // to the employee tabs in settings). Tab links (`?tab=…`) and lunch month
+  // links (`?y=&m=`) always keep the tabs.
   if (
     Object.keys(params).length === 0 &&
+    home === "board" &&
     modules.board &&
     access.hasAccess("org.board.view")
   ) {
