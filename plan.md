@@ -491,6 +491,21 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   lets `/login` and `/join/*` load without a session, and the only
   `anon`-callable function is `preview_organization_invite_public()`, which
   returns just the org name, slug, role and whether an email is required.
+- Organization creation *is* the onboarding: `/orgs/new` runs the questionnaire
+  (company + slug → needed modules → branding) and only the last step calls
+  `create_organization()`, then writes `settings` (industry, website,
+  description, tagline, logo, colour, `modules`, `onboarded_at`). Teams and an
+  invite link follow in the same wizard, and the org dashboard opens only after
+  that. `/[org]/onboarding` stays as the re-run editor linked from settings.
+- Staff codes are generated, never asked for: `lib/auth/employee-code.ts` makes
+  an unused `st-xxxxxx` code, the admin create-user form pre-fills it, and both
+  `users.manage` creation and invite self-signup fall back to a generated code.
+  The code stays editable and still feeds the synthetic login address.
+- Accounts, members/invites and the role matrix merged into one tab:
+  `/[org]/admin/users?view=accounts|members|access` (single sidebar entry
+  «کاربران و دسترسی»), with `/[org]/admin/members` and
+  `/[org]/admin/permissions` kept as redirects. Each view keeps its own
+  capability guard; team/person detail pages stay under `permissions/`.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

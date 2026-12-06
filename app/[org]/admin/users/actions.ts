@@ -3,6 +3,7 @@
 import { revalidateOrg } from "@/lib/auth/org-path";
 
 import { employeeEmailFor } from "@/lib/auth/employee-email";
+import { generateAvailableEmployeeCode } from "@/lib/auth/employee-code";
 import { requireFullCapability } from "@/lib/auth/permissions";
 import { APP_ROLES, type AppRole } from "@/lib/auth/roles";
 import type { AdminFormState } from "@/lib/admin/types";
@@ -100,7 +101,7 @@ export async function createAdminUser(
 
   const username = field(formData, "username", 60);
   const fullName = field(formData, "full_name", 80);
-  const employeeCode = field(formData, "employee_code", 24).toLowerCase();
+  const employeeCodeInput = field(formData, "employee_code", 24).toLowerCase();
   const department = field(formData, "department", 80);
   const phone = field(formData, "phone", 20);
   const password = String(formData.get("password") ?? "");
@@ -112,12 +113,16 @@ export async function createAdminUser(
   if (!fullName) {
     return { error: "نام و نام خانوادگی الزامی است." };
   }
-  if (!EMAIL_CODE.test(employeeCode)) {
+  if (employeeCodeInput && !EMAIL_CODE.test(employeeCodeInput)) {
     return {
       error:
         "کد پرسنلی باید ۲ تا ۲۴ کاراکتر انگلیسی، عدد، نقطه یا خط تیره باشد.",
     };
   }
+  // Staff codes are always assigned on creation; the admin may override the
+  // suggestion in the form, and can still change it later from «کاربران».
+  const employeeCode =
+    employeeCodeInput || (await generateAvailableEmployeeCode());
   if (phone && !PHONE.test(phone)) {
     return { error: "شماره تلفن معتبر نیست." };
   }

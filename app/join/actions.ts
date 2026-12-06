@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { AdminFormState } from "@/lib/admin/types";
+import { generateAvailableEmployeeCode } from "@/lib/auth/employee-code";
 import { getClaims } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -201,17 +202,20 @@ export async function registerWithInvite(
     return { error: "این نام کاربری قبلاً انتخاب شده است." };
   }
 
-  const employeeCode = invite.employee_code ?? null;
-  if (employeeCode) {
-    const { data: codeTaken } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("employee_code", employeeCode)
-      .limit(1);
+  // Every new account gets a staff code: the invite's pinned code when the admin
+  // set one, otherwise a freshly generated, unused code. The admin can change it
+  // later from «کاربران».
+  const employeeCode =
+    invite.employee_code ?? (await generateAvailableEmployeeCode());
 
-    if (codeTaken?.length) {
-      return { error: MESSAGES.employee_code_taken };
-    }
+  const { data: codeTaken } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("employee_code", employeeCode)
+    .limit(1);
+
+  if (codeTaken?.length) {
+    return { error: MESSAGES.employee_code_taken };
   }
 
   const { data: created, error: createError } = await admin.auth.admin.createUser({

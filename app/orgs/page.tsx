@@ -4,10 +4,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { AdminForm } from "@/components/admin/admin-form";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
 import {
   canCreateOrganization,
   listMyOrganizations,
@@ -15,7 +13,6 @@ import {
 import { ROLE_LABELS, toAppRole } from "@/lib/auth/roles";
 import { getClaims } from "@/lib/auth/session";
 import { getInitials } from "@/lib/utils";
-import { createOrganization } from "./actions";
 
 export const instant = false;
 
@@ -167,40 +164,24 @@ export default async function OrganizationsPage() {
           <h2 className="text-sm font-semibold">سازمان جدید</h2>
         </div>
         {canCreate ? (
-          <AdminForm
-            action={createOrganization}
-            submitLabel="ساخت سازمان"
-            className="space-y-3"
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs">
-                <span className="text-muted-foreground">نام سازمان *</span>
-                <Input
-                  name="name"
-                  required
-                  maxLength={120}
-                  placeholder="مثلاً شرکت نمونه"
-                />
-              </label>
-              <label className="space-y-1 text-xs">
-                <span className="text-muted-foreground">
-                  نشانی سازمان (انگلیسی) *
-                </span>
-                <Input
-                  name="slug"
-                  required
-                  maxLength={40}
-                  dir="ltr"
-                  placeholder="my-company"
-                  className="text-left"
-                />
-              </label>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
+          <>
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              ساخت سازمان با یک پرسشنامه کوتاه شروع می‌شود: نام و نشانی شرکت،
+              بخش‌هایی که لازم دارید، برند و سپس تیم‌ها و لینک دعوت. تا وقتی
+              این مراحل تمام نشود، وارد داشبورد سازمان نمی‌شوید.
+            </p>
+            <Link
+              href="/orgs/new"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
+            >
+              <PlusIcon className="size-3.5" />
+              شروع راه‌اندازی سازمان
+            </Link>
+            <p className="text-[10px] text-muted-foreground">
               هر کاربر یک سازمان رایگان می‌تواند بسازد و مالک آن می‌شود. نشانی
               سازمان در آدرس صفحه می‌آید و بعداً قابل تغییر نیست.
             </p>
-          </AdminForm>
+          </>
         ) : (
           <p className="rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
             شما از سهمیه یک سازمان رایگان استفاده کرده‌اید. برای ساخت سازمان

@@ -84,7 +84,11 @@ Before writing framework code, read the version-matched guide under
 app/
   layout.tsx                 root shell: <html lang="fa" dir="rtl">, fonts, toaster
   page.tsx                   `/` → default org, else first active, else `/orgs`
-  orgs/                      organization picker + one-free-org creation
+  orgs/                      organization picker
+  orgs/new/                  org creation wizard: the onboarding interview runs
+                             here (company → features → brand) and the org is
+                             created at the brand step; teams + invite link come
+                             next, so the dashboard is only reachable afterwards
   [org]/layout.tsx           sidebar + header shell; resolves org + membership
   [org]/page.tsx             home tabs: lunch | services | config (?tab=);
                              a bare /{org} opens the org board instead
@@ -98,8 +102,8 @@ app/
   [org]/tasks/               cross-project «کارهای من» (the old ?view=analytics
                              links redirect to /analytics)
   [org]/analytics/           first-class «تحلیل و روزنگار کارها» report tab
-  [org]/onboarding/          post-creation wizard: company profile → modules →
-                             branding → teams/invite link (skippable)
+  [org]/onboarding/          re-run editor for the same questionnaire (org
+                             settings links here); creation uses /orgs/new
   (print)/[org]/forms/[id]/print/  A4 print/PDF route without the org shell
   (print)/[org]/tasks/analytics/print/  A4 activity report print/PDF
   [org]/admin/               capability-gated area (layout redirects if none)
@@ -109,10 +113,15 @@ app/
     services/                service report + catalogue CRUD (services.manage)
     daily/                   legacy route → /admin?view=daily; /export CSV
     team/                    team activity feed (team.activity)
-    users/                   account CRUD (users.view / users.manage), /export
+    users/                   «کاربران و دسترسی»: one tab with ?view=accounts
+                             (account CRUD, users.view/users.manage), ?view=members
+                             (org members + invite links, org.members.*) and
+                             ?view=access (role matrix + categories,
+                             permissions.manage/teams.manage); /export CSV
+    members/                 legacy route → /admin/users?view=members
+    permissions/             legacy route → /admin/users?view=access; the
+                             teams/[id] and people/[id] detail pages stay here
     forms/                   all requests + custom templates (forms.manage)
-    members/                 org members + invite links (org.members.*)
-    permissions/             role matrix + categories; teams/[id]; people/[id]
     settings/                org profile + branding + module toggles +
                              general (home page) + creator-only soft delete (org.manage)
     config/                  V2Ray admin (digital.manage)
@@ -129,7 +138,8 @@ components/
   lunch/  services/  digital/  admin/   feature components
   forms/                     composer, signature pad, detail, print sheet
   projects/                  project grid, dynamic Kanban, task assignment and timers
-  onboarding/                org onboarding wizard (company/features/brand/people)
+  onboarding/                re-run editor for the org questionnaire
+  org/                       creation wizard used by /orgs/new
   shared/persian-calendar.tsx          Persian date helpers (client-safe)
   ui/                        shadcn primitives (single source for UI atoms)
 lib/
@@ -154,7 +164,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 
 | Module (UI)                 | Route / entry                               | Capability                                                | Loader → actions                                                       |
 | --------------------------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| راه‌اندازی سازمان            | `/[org]/onboarding`                         | `org.manage` (`all`)                                      | `app/[org]/onboarding/actions.ts` → settings `modules`/profile        |
+| راه‌اندازی سازمان            | `/orgs/new` (creation), `/[org]/onboarding` (re-run) | `org.manage` (`all`)                              | `app/orgs/new/actions.ts` + `app/[org]/onboarding/actions.ts` → settings `modules`/profile |
 | ناهار (lunch booking)       | `/[org]/?tab=lunch`                         | `lunch.view`                                              | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                           |
 | سرویس‌ها (coffee, tea, …)   | `/[org]/?tab=services`                      | `services.view`                                           | `lib/data/services.ts` → `lib/services/actions.ts`                     |
 | کانفیگ (V2Ray)              | `/[org]/?tab=config`                        | `config.view`                                             | `lib/data/digital.ts` → `lib/digital/actions.ts`                       |
@@ -171,11 +181,10 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | منو و تنظیمات ناهار         | `/[org]/admin/menu`                         | `menu.manage`                                             | `lib/data/admin-menu.ts` → page actions                                |
 | گزارش و مدیریت سرویس‌ها     | `/[org]/admin/services`                     | `reports.services` / `services.manage`                    | `lib/data/admin-services.ts` → page actions                            |
 | فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
-| کاربران                     | `/[org]/admin/users`, `…/export`            | `users.view` / `users.manage`                             | `lib/data/admin-users.ts` → page actions                               |
-| اعضا و دعوت‌ها               | `/[org]/admin/members`                      | `org.members.manage` / `org.members.invite`               | `lib/data/admin-members.ts` → `app/[org]/admin/members/actions.ts`     |
+| کاربران و دسترسی            | `/[org]/admin/users` (`?view=accounts|members|access`), `…/export` | `users.view`/`users.manage`, `org.members.*`, `permissions.manage`/`teams.manage` | `lib/data/admin-users.ts`, `admin-members.ts`, `admin-permissions.ts` → page actions |
 | تنظیمات سازمان              | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
 | پذیرش دعوت                  | `/join/[token]`                             | invite token holder (public)                              | `app/join/actions.ts` → self-signup + `accept_organization_invite()`   |
-| دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`                     | `lib/data/admin-permissions.ts`                                        |
+| دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/users?view=access`, `/permissions/teams|people/…` | `permissions.manage` / `teams.manage`       | `lib/data/admin-permissions.ts`                                        |
 | کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
 | مدیریت رویدادها             | `/[org]/admin/events`                       | `org.events.manage`                                       | `lib/data/admin-events.ts` → `app/[org]/admin/events/actions.ts`       |
 
@@ -237,8 +246,16 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   resolve inside the current org. Routes live under `app/[org]/`; the proxy
   resolves the slug into the `x-organization-id`/`x-org-slug` request headers
   (validated membership), and `createClient()` forwards them. Any signed-in user
-  can create one free org via `/orgs`. Members and invite links live at
-  `/[org]/admin/members` (`org.members.manage` / `org.members.invite`) and
+  can create one free org via `/orgs`. **Creation runs the whole onboarding
+  interview first** (`/orgs/new`): company + slug → modules → branding, and only
+  that last step calls `create_organization()` and writes the settings with
+  `onboarded_at` (so the first dashboard visit is already configured); teams and
+  an invite link follow in the same wizard before it redirects to `/{org}`. The
+  paid-quota guard (`can_create_organization`) gates the page and the action.
+  `/[org]/onboarding` remains as the re-run editor linked from settings.
+  Members and invite links live in
+  `/[org]/admin/users?view=members` (`org.members.manage` / `org.members.invite`)
+  and
   `/join/[token]` accepts a hashed token: a signed-in user just joins, while a
   signed-out visitor gets a **self-signup form** (name, username, email,
   password) — the server action creates the account with the service role,
@@ -250,15 +267,30 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   behind `org.manage`; an empty logo renders `/logo/logo.png` and an empty colour
   keeps the tile transparent. **Organization modules** are product toggles
   stored in `organizations.settings.modules` (missing key = enabled): the
-  `/orgs` creation flow redirects to `/[org]/onboarding` (company profile →
-  modules → branding → teams + invite link; skippable), and
+  creation wizard sets them, and
   `/[org]/admin/settings` edits the same values later behind `org.manage`.
   `lib/org/modules.ts` is the client-safe catalogue, `lib/org/current.ts`
   (`requireOrgModule`) guards module-owned pages, and the sidebar hides
   disabled modules — capabilities stay the authorization layer, so a hidden
   module remains protected by RLS/capability checks. **General settings** add
   `organizations.settings.home` (`board` = the org board, `tabs` = the employee
-  lunch/services/config tabs) as the landing page for `/{org}`.
+  lunch/services/config tabs) as the landing page for `/{org}`. Settings is the
+  single place for organization-level configuration — company profile, branding,
+  **section (module) toggles**, landing page, the re-run wizard link and the
+  creator-only danger zone — while **roles and access** live in
+  «کاربران و دسترسی → دسترسی‌ها» (`/[org]/admin/users?view=access`).
+  **People and access are one admin tab** at `/[org]/admin/users` with
+  `?view=accounts | members | access`: accounts (users.view/users.manage),
+  members + invite links (org.members.*) and the role matrix, teams and person
+  exceptions (`permissions.manage`; team/person detail pages keep
+  `teams.manage`). Each view keeps its own
+  capability guard and the sidebar shows a single «کاربران و دسترسی» entry;
+  `/[org]/admin/members` and `/[org]/admin/permissions` are legacy redirects.
+  **Staff codes are always generated on creation** (`lib/auth/employee-code.ts`,
+  `st-xxxxxx`): the admin form pre-fills a suggestion, `users.manage` creation
+  and invite self-signup fall back to a generated unused code, and the code
+  stays editable afterwards. It is also the synthetic login address
+  (`emp-<code>@<domain>`).
   **Organization deletion is a creator-only soft delete:** «منطقه خطر» in
   `/[org]/admin/settings` reveals a two-step confirmation (typed slug +
   acknowledgement + `window.confirm`) and calls `archive_organization(uuid)`,

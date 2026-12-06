@@ -708,8 +708,8 @@ export function OrgOnboardingWizard({
             </div>
 
             <p className="rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-[9px] leading-4 text-muted-foreground">
-              ساخت حساب کارمندان با رمز عبور از «مدیریت → کاربران» و مدیریت
-              تیم‌ها از «مدیریت → دسترسی‌ها و تیم‌ها» انجام می‌شود.
+              ساخت حساب کارمندان، مدیریت اعضا و نقش‌ها همه از «مدیریت → کاربران
+              و دسترسی» انجام می‌شود.
             </p>
           </div>
         ) : null}

@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { currentOrganizationId, orgBasePath, revalidateOrg } from "@/lib/auth/org-path";
-import { getMyAccess } from "@/lib/auth/permissions";
+import { getMyAccess, getMyAccessForOrg } from "@/lib/auth/permissions";
 import {
   ORG_MODULE_KEYS,
   type OrgModules,
@@ -69,13 +69,20 @@ function normalizeSettings(settings: Json | null): Record<string, Json> {
   return {};
 }
 
-async function requireOrgManager() {
-  const access = await getMyAccess();
+async function requireOrgManager(organizationId?: string) {
+  const id = organizationId ?? (await currentOrganizationId());
+  if (!id) {
+    return null;
+  }
+  // The creation wizard is not under `/{org}`, so it passes the org explicitly;
+  // the capability is still resolved inside that org (never trusted from the UI).
+  const access = organizationId
+    ? await getMyAccessForOrg(organizationId)
+    : await getMyAccess();
   if (access.scopes["org.manage"] !== "all") {
     return null;
   }
-  const organizationId = await currentOrganizationId();
-  return organizationId ? { organizationId, access } : null;
+  return { organizationId: id, access };
 }
 
 /** One-shot wizard submit: company profile, modules and branding. */
@@ -180,8 +187,9 @@ export async function saveOrganizationOnboarding(
 /** Create a team from the people step (no manager yet). */
 export async function createOnboardingTeam(
   name: string,
+  organizationId?: string,
 ): Promise<OnboardingPeopleResult> {
-  const context = await requireOrgManager();
+  const context = await requireOrgManager(organizationId);
   if (!context) {
     return { ok: false, message: "دسترسی لازم را ندارید." };
   }
@@ -215,15 +223,19 @@ export async function createOnboardingInvite(input: {
   role: string;
   maxUses: number;
   expiresInDays: number;
+  organizationId?: string;
 }): Promise<OnboardingPeopleResult> {
-  const access = await getMyAccess();
-  if (access.scopes["org.members.invite"] !== "all") {
-    return { ok: false, message: "برای ساخت لینک دعوت دسترسی کامل لازم است." };
-  }
-
-  const organizationId = await currentOrganizationId();
+  const organizationId =
+    input.organizationId ?? (await currentOrganizationId());
   if (!organizationId) {
     return { ok: false, message: "سازمان فعال مشخص نیست." };
+  }
+
+  const access = input.organizationId
+    ? await getMyAccessForOrg(organizationId)
+    : await getMyAccess();
+  if (access.scopes["org.members.invite"] !== "all") {
+    return { ok: false, message: "برای ساخت لینک دعوت دسترسی کامل لازم است." };
   }
 
   const role = INVITE_ROLES.includes(
@@ -291,7 +303,8 @@ function bucketPathFromUrl(url: string | null): string | null {
 export async function uploadOnboardingLogo(
   formData: FormData,
 ): Promise<OnboardingLogoResult> {
-  const context = await requireOrgManager();
+  const explicitOrg = String(formData.get("organization_id") ?? "").trim();
+  const context = await requireOrgManager(explicitOrg || undefined);
   if (!context) {
     return { ok: false, message: "دسترسی لازم را ندارید." };
   }

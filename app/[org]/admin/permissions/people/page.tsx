@@ -34,7 +34,7 @@ async function PeopleView({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-6">
       <div className="border-b pb-4">
         <Link
-          href={`${base}/admin/permissions`}
+          href={`${base}/admin/users?view=access`}
           className="mb-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
         >
           <ChevronLeftIcon className="size-3 rotate-180" />

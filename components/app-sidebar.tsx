@@ -283,41 +283,27 @@ function buildNav(
     });
   }
 
+  // Accounts, members/invites and the role matrix are one admin tab: they all
+  // answer "who is in this org and what may they do?".
   const usersScope: Scope =
     scopes["users.manage"] !== "none" ? "all" : scopes["users.view"];
-  if (usersScope !== "none") {
+  const canMembers =
+    scopes["org.members.manage"] !== "none" ||
+    scopes["org.members.invite"] !== "none";
+  const canPermissions = scopes["permissions.manage"] !== "none";
+
+  if (usersScope !== "none" || canMembers || canPermissions) {
     adminItems.push({
-      title: "کاربران و نقش‌ها",
+      title: "کاربران و دسترسی",
       isActive: false,
       slug: "admin-users",
       url: orgPath("/admin/users"),
-      tag: SCOPE_TAGS[usersScope],
-    });
-  }
-
-  if (
-    scopes["org.members.manage"] !== "none" ||
-    scopes["org.members.invite"] !== "none"
-  ) {
-    adminItems.push({
-      title: "اعضا و دعوت‌ها",
-      isActive: false,
-      slug: "admin-members",
-      url: orgPath("/admin/members"),
-      tag: "اعضا",
-    });
-  }
-
-  if (
-    scopes["permissions.manage"] !== "none" ||
-    scopes["teams.manage"] !== "none"
-  ) {
-    adminItems.push({
-      title: "دسترسی‌ها و تیم‌ها",
-      isActive: false,
-      slug: "admin-permissions",
-      url: orgPath("/admin/permissions"),
-      tag: "مالک",
+      tag:
+        usersScope !== "none"
+          ? SCOPE_TAGS[usersScope]
+          : canPermissions
+            ? "مالک"
+            : "اعضا",
     });
   }
 

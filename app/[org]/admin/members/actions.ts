@@ -271,7 +271,9 @@ export async function createInvite(
 
   await revalidateOrg();
   const base = await orgBasePath();
-  redirect(`${base}/admin/members?invite=${encodeURIComponent(token)}`);
+  redirect(
+    `${base}/admin/users?view=members&invite=${encodeURIComponent(token)}`,
+  );
 }
 
 export async function revokeInvite(

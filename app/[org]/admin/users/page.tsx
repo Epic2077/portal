@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ChevronLeftIcon, DownloadIcon } from "lucide-react";
 
@@ -17,10 +18,14 @@ import {
 } from "@/lib/auth/roles";
 import type { AdminUserRow } from "@/lib/data/admin-users";
 import { getAdminUsers } from "@/lib/data/admin-users";
+import { generateAvailableEmployeeCode } from "@/lib/auth/employee-code";
+import { getMyAccess } from "@/lib/auth/permissions";
 import { orgBasePath } from "@/lib/auth/org-path";
 import { cn, getInitials } from "@/lib/utils";
 
 import { createAdminUser, deleteAdminUser, updateAdminUser } from "./actions";
+import { AccessView } from "./views/access-view";
+import { MembersView } from "./views/members-view";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,15 +38,98 @@ function formatDateTime(value: string | null): string {
   }).format(new Date(value));
 }
 
-export default function AdminUsersPage({
+type AdminPeopleView = "accounts" | "members" | "access";
+
+const VIEW_COPY: Record<AdminPeopleView, { label: string; hint: string }> = {
+  accounts: {
+    label: "حساب‌ها",
+    hint: "ساخت و ویرایش حساب کارکنان، نقش و کد پرسنلی",
+  },
+  members: {
+    label: "اعضا و دعوت‌ها",
+    hint: "وضعیت اعضا، نقش سازمانی و لینک‌های دعوت",
+  },
+  access: {
+    label: "دسترسی‌ها",
+    hint: "ماتریس نقش‌ها، تیم‌ها و استثناهای فردی",
+  },
+};
+
+/**
+ * One admin tab for people and access: accounts, members/invites and the role
+ * matrix used to live on three separate pages (and three sidebar entries), even
+ * though they answer the same question — who is in the org and what may they do.
+ * Each view keeps its own capability guard.
+ */
+export default async function AdminUsersPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
+  await connection();
+
+  const params = await searchParams;
+  const access = await getMyAccess();
+
+  const tabs: AdminPeopleView[] = [];
+  if (access.scopes["users.view"] !== "none") tabs.push("accounts");
+  if (
+    access.scopes["org.members.manage"] !== "none" ||
+    access.scopes["org.members.invite"] !== "none"
+  ) {
+    tabs.push("members");
+  }
+  if (access.scopes["permissions.manage"] !== "none") {
+    tabs.push("access");
+  }
+
+  if (tabs.length === 0) {
+    redirect((await orgBasePath()) || "/orgs");
+  }
+
+  const requested = typeof params.view === "string" ? params.view : null;
+  const view: AdminPeopleView =
+    requested && (tabs as string[]).includes(requested)
+      ? (requested as AdminPeopleView)
+      : tabs[0];
+
   return (
-    <Suspense fallback={<UsersSkeleton />}>
-      <UsersView searchParams={searchParams} />
-    </Suspense>
+    <div className="space-y-5">
+      <nav
+        aria-label="بخش‌های کاربران و دسترسی"
+        className="flex flex-wrap items-center gap-1 rounded-xl border bg-muted/30 p-1"
+      >
+        {tabs.map((tab) => {
+          const selected = tab === view;
+          return (
+            <Link
+              key={tab}
+              href={`?view=${tab}`}
+              aria-current={selected ? "page" : undefined}
+              title={VIEW_COPY[tab].hint}
+              className={cn(
+                "rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors",
+                selected
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {VIEW_COPY[tab].label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Suspense fallback={<UsersSkeleton />}>
+        {view === "accounts" ? (
+          <UsersView searchParams={searchParams} />
+        ) : view === "members" ? (
+          <MembersView searchParams={searchParams} />
+        ) : (
+          <AccessView />
+        )}
+      </Suspense>
+    </div>
   );
 }
 
@@ -67,6 +155,11 @@ async function UsersView({ searchParams }: { searchParams: SearchParams }) {
     q: typeof params.q === "string" ? params.q : "",
   });
   const hasFilters = Boolean(filters.q || filters.role || filters.department);
+  // Every new account gets a staff code; the form shows a ready suggestion so
+  // the admin never has to invent one.
+  const suggestedEmployeeCode = canManageUsers
+    ? await generateAvailableEmployeeCode()
+    : "";
 
   const exportParams = new URLSearchParams();
   if (filters.role) exportParams.set("role", filters.role);
@@ -76,11 +169,11 @@ async function UsersView({ searchParams }: { searchParams: SearchParams }) {
   const exportHref = `${base}/admin/users/export${exportQuery ? `?${exportQuery}` : ""}`;
 
   const credentialsText = [
-    "فهرست کاربران و رمز عبور اولیه (رمز = کد پرسنلی)",
+    "فهرست کاربران (نام کاربری و کد پرسنلی)",
     "",
     ...users.map(
       (user, index) =>
-        `${index + 1}) ${user.fullName} — نام کاربری: ${user.username} — رمز عبور: ${user.employeeCode ?? "—"}`,
+        `${index + 1}) ${user.fullName} — نام کاربری: ${user.username} — کد پرسنلی: ${user.employeeCode ?? "—"}`,
     ),
   ].join("\n");
 
@@ -233,15 +326,19 @@ async function UsersView({ searchParams }: { searchParams: SearchParams }) {
                 </label>
                 <label className="space-y-1 text-xs">
                   <span className="text-muted-foreground">
-                    کد پرسنلی * (انگلیسی)
+                    کد پرسنلی (خودکار)
                   </span>
                   <Input
                     name="employee_code"
-                    required
                     dir="ltr"
-                    placeholder="100102"
+                    defaultValue={suggestedEmployeeCode}
+                    maxLength={24}
                     className="text-left"
                   />
+                  <span className="block text-[10px] text-muted-foreground">
+                    پیشنهادی؛ می‌توانید عوض کنید یا خالی بگذارید تا خودکار ساخته
+                    شود. بعداً هم قابل ویرایش است.
+                  </span>
                 </label>
                 <label className="space-y-1 text-xs">
                   <span className="text-muted-foreground">واحد سازمانی</span>
