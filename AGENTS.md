@@ -277,8 +277,9 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   lunch/services/config tabs) as the landing page for `/{org}`. Settings is the
   single place for organization-level configuration — company profile, branding,
   **section (module) toggles**, landing page, the re-run wizard link and the
-  creator-only danger zone — while **roles and access** live in
-  «کاربران و دسترسی → دسترسی‌ها» (`/[org]/admin/users?view=access`).
+  creator-only danger zone — and it links straight to **roles & access** in
+  «کاربران و دسترسی → دسترسی‌ها» (`/[org]/admin/users?view=access`) for
+  `permissions.manage` holders; non-owners see a “ask the owner” hint instead.
   **People and access are one admin tab** at `/[org]/admin/users` with
   `?view=accounts | members | access`: accounts (users.view/users.manage),
   members + invite links (org.members.*) and the role matrix, teams and person
