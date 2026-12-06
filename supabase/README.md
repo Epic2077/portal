@@ -1,8 +1,8 @@
 # Supabase setup
 
-Everything needed to stand up the database lives in this folder: four
-migrations (schema, booking rules/triggers, RLS, reference data) plus an
-employee provisioning script.
+Everything needed to stand up the database lives in this folder: ordered
+migrations for the application schema, booking rules, RLS, reference data and
+feature modules, plus an employee provisioning script.
 
 ## 1. Environment
 
@@ -109,6 +109,25 @@ Order matters:
     `forms.manage`, the `form_types`, `form_submissions`, `form_files` and
     `form_events` tables, the submit/decide/cancel RPCs and the private
     `form-attachments` bucket (signed uploads, 5 MB per file)
+29. `*_projects_core.sql` — `projects.view` / `projects.manage`, the `projects`,
+    `project_members` (individual or whole team) and `project_tasks` tables,
+    `can_view_project` / `can_manage_project` helpers, project/member RPCs and
+    the simple todo RLS used by `/[org]/projects` and `/[org]/tasks`
+30. `*_project_workflow_analytics.sql` — seven priorities; per-project
+    workflow columns; multi-person/team task assignments; optional due times;
+    timer sessions; append-only task/project event history; RLS and RPCs for
+    task, column and timer mutations
+31. `*_project_timer_summary.sql` — indexed, organization- and project-scoped
+    aggregate of all contributors' recorded and active timer seconds
+32. `*_project_collaboration.sql` — task comments, validated project-member
+    mentions and unread notifications, private task attachments with signed
+    uploads/downloads, activity event triggers, and collaboration RPCs
+33. `*_project_activity_analytics.sql` — project/task description snapshots,
+    indexed activity queries, recent task-card comment previews, per-user unread
+    activity markers, daily/weekly/monthly report data, and the mark-read RPC
+34. `*_project_team_manager_visibility.sql` — backfills `projects.view = team`
+    grants for `team_manager` subjects so department managers see their team's
+    projects and worklog even with an `employee` account role
 
 ## 3. Create employee accounts
 
@@ -451,7 +470,50 @@ select subject, status, manager_name, target_role from public.form_submissions;
 select action, actor_name from public.form_events order by created_at;
 ```
 
-## 11. Verify
+## 11. Projects & the simple todo list
+
+`/[org]/projects` is the work dashboard; `/[org]/projects/new` creates a
+project and `/[org]/projects/[id]` holds the member list and the task list.
+`/[org]/tasks` is the cross-project «کارهای من» view. This is the Phase 1
+foundation plus the simple todo list that previews Phase 3 cards; boards and
+columns remain Phase 2.
+
+- Visibility has two combinable modes stored in `project_members`:
+  `user_id` (one individual) or `department_id` (a whole team). Team access is
+  dynamic — people who join the team later see the project too.
+- `can_view_project()` resolves:
+  - the creator and direct/team members;
+  - a manager whose `projects.view` scope is `team` **and** the project
+    involves one of their managed/own teams (a team member is in the project or
+    the project is granted to that team);
+  - `projects.view = all` (CEO/admin/owner), who see every project.
+- `projects.view` defaults: employee `self`, manager `team`, CEO/admin `all`.
+  `projects.manage = all` (admin/owner) manages any project; creators always
+  manage their own project. Creating a project is open to any `projects.view`
+  user; the creator is stored as a direct member.
+- `project_tasks` is intentionally simple: title, description, todo/doing/done,
+  priority, assignee, due date, completed timestamp. Task access inherits the
+  project; any project viewer can add/edit tasks, while delete is limited to the
+  task creator or a project manager/admin. Assignees must be project members.
+  `/[org]/tasks` offers search, status/priority/due/project filters and a
+  me/team/all scope (the latter two require manager/CEO scopes).
+- Every project mutation goes through the migration's security-definer RPCs
+  (`create_project`, `update_project`, `set_project_archived`,
+  `add_project_members`, `remove_project_member`); tasks use project-scoped RLS.
+
+Verify after applying:
+
+```sql
+select key, scopes from public.access_capabilities where group_key = 'projects';
+select role, capability, scope from public.access_grants
+where subject_type = 'role' and capability like 'projects.%';
+-- as an employee: only projects they belong to
+select name from public.projects;
+-- as a manager: projects involving their teams are included
+select public.can_view_project('<project-uuid>');
+```
+
+## 12. Verify
 
 ```sql
 select public.can_reserve(current_date);          -- false

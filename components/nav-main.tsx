@@ -153,8 +153,9 @@ export function NavMain({
     <>
       {items.map((item) => (
         <NavGroup
-          key={item.title}
+          key={`${item.title}-${isMobile ? "mobile" : "desktop"}`}
           item={item}
+          defaultOpen={!isMobile && Boolean(item.isActive)}
           isSubItemActive={isSubItemActive}
           hrefFor={hrefFor}
           onNavigate={() => {
@@ -168,11 +169,13 @@ export function NavMain({
 
 function NavGroup({
   item,
+  defaultOpen,
   isSubItemActive,
   hrefFor,
   onNavigate,
 }: {
   item: NavMainItem;
+  defaultOpen: boolean;
   isSubItemActive: (subItem: NavMainSubItem) => boolean;
   hrefFor: (subItem: NavMainSubItem) => string;
   onNavigate: () => void;
@@ -180,8 +183,9 @@ function NavGroup({
   const hasActiveChild = Boolean(item.items?.some(isSubItemActive));
   // Controlled on purpose: the active child changes after navigation, and an
   // uncontrolled Collapsible must not change its defaultOpen after mount.
-  // The group with the current page always stays open.
-  const [userOpen, setUserOpen] = useState(Boolean(item.isActive));
+  // On mobile only the group containing the current page starts open, so the
+  // sheet does not grow to five expanded categories.
+  const [userOpen, setUserOpen] = useState(defaultOpen);
   const open = userOpen || hasActiveChild;
 
   return (

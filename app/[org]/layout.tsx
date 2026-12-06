@@ -21,9 +21,11 @@ export const instant = false;
 
 export default async function AppLayout({
   children,
+  modal,
   params,
 }: {
   children: React.ReactNode;
+  modal?: React.ReactNode;
   params: Promise<{ org: string }>;
 }) {
   const { org: slug } = await params;
@@ -61,55 +63,59 @@ export default async function AppLayout({
     );
 
   return (
-    <SidebarProvider
-      defaultOpen={defaultOpen}
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar
-        side="right"
-        variant="inset"
-        user={user}
-        role={org.role}
-        orgSlug={org.slug}
-        orgs={switchableOrgs}
-        currentOrg={{
-          id: org.id,
-          slug: org.slug,
-          name: org.name,
-          role: org.role,
-          isDefault:
-            switchableOrgs.find((item) => item.id === org.id)?.isDefault ??
-            false,
-          logoUrl: org.logoUrl,
-          logoBackground: org.logoBackground,
-        }}
-        canCreateOrg={canCreateOrg}
-        scopes={access.scopes}
-        sections={{
-          orgBoard: access.hasAccess("org.board.view"),
-          lunch: access.hasAccess("lunch.view"),
-          services: access.hasAccess("services.view"),
-          config: access.hasAccess("config.view"),
-          directory: access.hasAccess("directory.view"),
-          forms: access.hasAccess("forms.view"),
-        }}
-        teamManager={access.managedDepartmentIds.length > 0}
-      />
-      <SidebarInset className="min-w-0 px-10 py-4">
-        <Header
-          orgName={org.name}
-          orgLogo={org.logoUrl}
-          orgLogoBackground={org.logoBackground}
-          orgTagline={org.tagline}
-          user={{ name: profile.full_name, avatar: user.avatar }}
+    <>
+      <SidebarProvider
+        defaultOpen={defaultOpen}
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 72)",
+            "--header-height": "calc(var(--spacing) * 12)",
+          } as React.CSSProperties
+        }
+      >
+        <AppSidebar
+          side="right"
+          variant="inset"
+          user={user}
+          role={org.role}
+          orgSlug={org.slug}
+          orgs={switchableOrgs}
+          currentOrg={{
+            id: org.id,
+            slug: org.slug,
+            name: org.name,
+            role: org.role,
+            isDefault:
+              switchableOrgs.find((item) => item.id === org.id)?.isDefault ??
+              false,
+            logoUrl: org.logoUrl,
+            logoBackground: org.logoBackground,
+          }}
+          canCreateOrg={canCreateOrg}
+          scopes={access.scopes}
+          sections={{
+            orgBoard: access.hasAccess("org.board.view"),
+            lunch: access.hasAccess("lunch.view"),
+            services: access.hasAccess("services.view"),
+            config: access.hasAccess("config.view"),
+            directory: access.hasAccess("directory.view"),
+            forms: access.hasAccess("forms.view"),
+            projects: access.hasAccess("projects.view"),
+          }}
+          teamManager={access.managedDepartmentIds.length > 0}
         />
-        <main className="min-w-0">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+        <SidebarInset className="min-w-0 px-10 py-4">
+          <Header
+            orgName={org.name}
+            orgLogo={org.logoUrl}
+            orgLogoBackground={org.logoBackground}
+            orgTagline={org.tagline}
+            user={{ name: profile.full_name, avatar: user.avatar }}
+          />
+          <main className="min-w-0">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+      {modal}
+    </>
   );
 }

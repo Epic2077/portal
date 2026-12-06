@@ -698,6 +698,422 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          organization_id: string;
+          id: string;
+          name: string;
+          description: string | null;
+          color: string;
+          icon: string;
+          status: "active" | "archived";
+          created_by: string | null;
+          archived_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          name: string;
+          description?: string | null;
+          color?: string;
+          icon?: string;
+          status?: "active" | "archived";
+          created_by?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          name?: string;
+          description?: string | null;
+          color?: string;
+          icon?: string;
+          status?: "active" | "archived";
+          created_by?: string | null;
+          archived_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_members: {
+        Row: {
+          organization_id: string;
+          id: string;
+          project_id: string;
+          user_id: string | null;
+          department_id: string | null;
+          added_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          project_id: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          added_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          project_id?: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          added_by?: string | null;
+        };
+        Relationships: [];
+      };
+      project_columns: {
+        Row: {
+          organization_id: string;
+          id: string;
+          project_id: string;
+          name: string;
+          workflow_status: "todo" | "doing" | "done";
+          position: number;
+          is_default: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          project_id: string;
+          name: string;
+          workflow_status: "todo" | "doing" | "done";
+          position?: number;
+          is_default?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          project_id?: string;
+          name?: string;
+          workflow_status?: "todo" | "doing" | "done";
+          position?: number;
+          is_default?: boolean;
+          created_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_task_members: {
+        Row: {
+          organization_id: string;
+          id: string;
+          project_id: string;
+          task_id: string;
+          user_id: string | null;
+          department_id: string | null;
+          added_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          project_id: string;
+          task_id: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          added_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          project_id?: string;
+          task_id?: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          added_by?: string | null;
+        };
+        Relationships: [];
+      };
+      project_tasks: {
+        Row: {
+          organization_id: string;
+          id: string;
+          project_id: string;
+          column_id: string;
+          title: string;
+          description: string | null;
+          status: "todo" | "doing" | "done";
+          // Legacy values are kept for the pre-workflow migration fallback.
+          priority:
+            | "low"
+            | "high"
+            | "urgent"
+            | "force"
+            | "very_important"
+            | "important"
+            | "normal"
+            | "not_so_important"
+            | "not_important"
+            | "lowest";
+          assignee_id: string | null;
+          due_date: string | null;
+          due_time: string | null;
+          position: number;
+          created_by: string | null;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id?: string;
+          id?: string;
+          project_id: string;
+          column_id?: string;
+          title: string;
+          description?: string | null;
+          status?: "todo" | "doing" | "done";
+          priority?:
+            | "low"
+            | "high"
+            | "urgent"
+            | "force"
+            | "very_important"
+            | "important"
+            | "normal"
+            | "not_so_important"
+            | "not_important"
+            | "lowest";
+          assignee_id?: string | null;
+          due_date?: string | null;
+          due_time?: string | null;
+          position?: number;
+          created_by?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          project_id?: string;
+          column_id?: string;
+          title?: string;
+          description?: string | null;
+          status?: "todo" | "doing" | "done";
+          priority?:
+            | "low"
+            | "high"
+            | "urgent"
+            | "force"
+            | "very_important"
+            | "important"
+            | "normal"
+            | "not_so_important"
+            | "not_important"
+            | "lowest";
+          assignee_id?: string | null;
+          due_date?: string | null;
+          due_time?: string | null;
+          position?: number;
+          created_by?: string | null;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_task_events: {
+        Row: {
+          id: number;
+          organization_id: string;
+          project_id: string | null;
+          task_id: string | null;
+          actor_id: string | null;
+          event_type: string;
+          from_status: string | null;
+          to_status: string | null;
+          from_column_id: string | null;
+          to_column_id: string | null;
+          payload: Json;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: number;
+          organization_id?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+          actor_id?: string | null;
+          event_type: string;
+          from_status?: string | null;
+          to_status?: string | null;
+          from_column_id?: string | null;
+          to_column_id?: string | null;
+          payload?: Json;
+          occurred_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          task_id?: string | null;
+          actor_id?: string | null;
+          event_type?: string;
+          from_status?: string | null;
+          to_status?: string | null;
+          from_column_id?: string | null;
+          to_column_id?: string | null;
+          payload?: Json;
+        };
+        Relationships: [];
+      };
+      project_activity_read_defaults: {
+        Row: {
+          organization_id: string;
+          baseline_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          baseline_at?: string;
+        };
+        Update: {
+          baseline_at?: string;
+        };
+        Relationships: [];
+      };
+      project_task_activity_reads: {
+        Row: {
+          organization_id: string;
+          task_id: string;
+          user_id: string;
+          last_read_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          task_id: string;
+          user_id: string;
+          last_read_at?: string;
+        };
+        Update: {
+          last_read_at?: string;
+        };
+        Relationships: [];
+      };
+      project_task_comments: {
+        Row: {
+          id: string;
+          organization_id: string;
+          project_id: string;
+          task_id: string;
+          author_id: string | null;
+          body: string;
+          mentioned_user_ids: string[];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id?: string;
+          project_id: string;
+          task_id: string;
+          author_id?: string | null;
+          body: string;
+          mentioned_user_ids?: string[];
+          created_at?: string;
+        };
+        Update: {
+          project_id?: string;
+          task_id?: string;
+          author_id?: string | null;
+          body?: string;
+          mentioned_user_ids?: string[];
+        };
+        Relationships: [];
+      };
+      project_task_comment_mentions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          project_id: string;
+          task_id: string;
+          comment_id: string;
+          mentioned_user_id: string;
+          author_id: string | null;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id?: string;
+          project_id: string;
+          task_id: string;
+          comment_id: string;
+          mentioned_user_id: string;
+          author_id?: string | null;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: {
+          read_at?: string | null;
+        };
+        Relationships: [];
+      };
+      project_task_attachments: {
+        Row: {
+          id: string;
+          organization_id: string;
+          project_id: string;
+          task_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id?: string;
+          project_id: string;
+          task_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          uploaded_by?: string | null;
+        };
+        Relationships: [];
+      };
+      project_task_time_entries: {
+        Row: {
+          id: string;
+          organization_id: string;
+          project_id: string | null;
+          task_id: string;
+          user_id: string | null;
+          started_at: string;
+          stopped_at: string | null;
+          elapsed_seconds: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id?: string;
+          project_id?: string | null;
+          task_id: string;
+          user_id?: string | null;
+          started_at?: string;
+          stopped_at?: string | null;
+          elapsed_seconds?: number;
+          created_at?: string;
+        };
+        Update: {
+          stopped_at?: string | null;
+          elapsed_seconds?: number;
+        };
+        Relationships: [];
+      };
       form_types: {
         Row: {
           organization_id: string;
@@ -1089,6 +1505,180 @@ export type Database = {
       cancel_form: {
         Args: { p_id: string };
         Returns: undefined;
+      };
+      can_view_project: {
+        Args: { p_project_id: string };
+        Returns: boolean;
+      };
+      can_manage_project: {
+        Args: { p_project_id: string };
+        Returns: boolean;
+      };
+      project_includes_user: {
+        Args: { p_project_id: string; p_user_id: string };
+        Returns: boolean;
+      };
+      create_project: {
+        Args: {
+          p_name: string;
+          p_description: string;
+          p_color: string;
+          p_icon: string;
+          p_department_ids?: string[];
+          p_user_ids?: string[];
+        };
+        Returns: string;
+      };
+      update_project: {
+        Args: {
+          p_id: string;
+          p_name: string;
+          p_description: string;
+          p_color: string;
+          p_icon: string;
+        };
+        Returns: undefined;
+      };
+      set_project_archived: {
+        Args: { p_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      add_project_members: {
+        Args: {
+          p_id: string;
+          p_department_ids?: string[];
+          p_user_ids?: string[];
+        };
+        Returns: undefined;
+      };
+      remove_project_member: {
+        Args: { p_member_id: string };
+        Returns: undefined;
+      };
+      create_project_task: {
+        Args: {
+          p_project_id: string;
+          p_title: string;
+          p_description: string | null;
+          p_priority:
+            | "force"
+            | "very_important"
+            | "important"
+            | "normal"
+            | "not_so_important"
+            | "not_important"
+            | "lowest";
+          p_column_id: string | null;
+          p_status: "todo" | "doing" | "done";
+          p_due_date: string | null;
+          p_due_time: string | null;
+          p_user_ids?: string[];
+          p_department_ids?: string[];
+        };
+        Returns: string;
+      };
+      update_project_task: {
+        Args: {
+          p_task_id: string;
+          p_title: string;
+          p_description: string | null;
+          p_priority:
+            | "force"
+            | "very_important"
+            | "important"
+            | "normal"
+            | "not_so_important"
+            | "not_important"
+            | "lowest";
+          p_column_id: string;
+          p_due_date: string | null;
+          p_due_time: string | null;
+          p_user_ids?: string[];
+          p_department_ids?: string[];
+        };
+        Returns: undefined;
+      };
+      move_project_task: {
+        Args: { p_task_id: string; p_column_id: string };
+        Returns: undefined;
+      };
+      create_project_column: {
+        Args: {
+          p_project_id: string;
+          p_name: string;
+          p_workflow_status: "todo" | "doing" | "done";
+        };
+        Returns: string;
+      };
+      rename_project_column: {
+        Args: { p_column_id: string; p_name: string };
+        Returns: undefined;
+      };
+      move_project_column: {
+        Args: { p_column_id: string; p_direction: number };
+        Returns: undefined;
+      };
+      delete_project_column: {
+        Args: { p_column_id: string };
+        Returns: undefined;
+      };
+      get_project_task_time_summary: {
+        Args: { p_project_id: string };
+        Returns: {
+          total_seconds: number;
+          active_timer_count: number;
+          calculated_at: string;
+        }[];
+      };
+      get_project_task_card_activity: {
+        Args: { p_task_ids: string[] };
+        Returns: {
+          task_id: string;
+          comment_count: number;
+          comment_id: string | null;
+          author_id: string | null;
+          body: string | null;
+          created_at: string | null;
+          has_unread_activity: boolean;
+        }[];
+      };
+      mark_project_task_activity_read: {
+        Args: { p_task_id: string };
+        Returns: undefined;
+      };
+      start_project_task_timer: {
+        Args: { p_task_id: string };
+        Returns: string;
+      };
+      stop_project_task_timer: {
+        Args: { p_task_id: string };
+        Returns: number;
+      };
+      create_project_task_comment: {
+        Args: {
+          p_task_id: string;
+          p_body: string;
+          p_mentioned_user_ids?: string[];
+        };
+        Returns: string;
+      };
+      add_project_task_attachment: {
+        Args: {
+          p_task_id: string;
+          p_storage_path: string;
+          p_file_name: string;
+          p_mime_type: string;
+          p_size_bytes: number;
+        };
+        Returns: string;
+      };
+      delete_project_task_attachment: {
+        Args: { p_attachment_id: string };
+        Returns: string;
+      };
+      mark_project_task_comment_mentions_read: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
     };
     Enums: { [_ in never]: never };
