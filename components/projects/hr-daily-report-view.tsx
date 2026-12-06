@@ -23,6 +23,16 @@ const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
   timeZone: "Asia/Tehran",
 });
+const timeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Tehran",
+});
+const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Tehran",
+});
 
 /** "۲ ساعت و ۳۰ دقیقه" — HR-friendly, not a stopwatch. */
 export function formatWorkTime(seconds: number): string {
@@ -96,6 +106,15 @@ function TaskRow({
           ),
         )
       : 0;
+  const done = task.status === "done" || task.completedToday;
+  const startedLabel = task.startedAt
+    ? timeFormatter.format(new Date(task.startedAt))
+    : null;
+  const finishedLabel = task.finishedAt
+    ? task.completedToday
+      ? timeFormatter.format(new Date(task.finishedAt))
+      : dateTimeFormatter.format(new Date(task.finishedAt))
+    : null;
 
   return (
     <li
@@ -128,10 +147,46 @@ function TaskRow({
           {task.seconds > 0 ? formatWorkTime(task.seconds) : "بدون زمان"}
         </span>
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px]">
+
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] text-muted-foreground">
+        {done ? (
+          <>
+            <span>
+              شروع:{" "}
+              <span className="font-medium text-foreground">
+                {startedLabel ?? "ثبت نشده"}
+              </span>
+            </span>
+            <span>·</span>
+            <span>
+              پایان:{" "}
+              <span className="font-medium text-foreground">
+                {finishedLabel ?? "—"}
+              </span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              زمان صرف‌شده:{" "}
+              <span className="font-medium text-foreground">
+                {formatWorkTime(task.seconds)}
+              </span>
+            </span>
+            <span>·</span>
+            <span>
+              ایجاد:{" "}
+              <span className="font-medium text-foreground">
+                {task.createdAt
+                  ? dateFormatter.format(new Date(task.createdAt))
+                  : "—"}
+              </span>
+            </span>
+          </>
+        )}
+        <span>·</span>
         <span
           className={cn(
-            "text-muted-foreground",
             task.overdue && "font-medium text-rose-600 dark:text-rose-300",
           )}
         >

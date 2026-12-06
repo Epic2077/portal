@@ -5,6 +5,16 @@ const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
   timeZone: "Asia/Tehran",
 });
+const timeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Tehran",
+});
+const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Tehran",
+});
 
 function formatWorkTime(seconds: number): string {
   const totalMinutes = Math.max(0, Math.round(seconds / 60));
@@ -145,6 +155,7 @@ export function HrDailyPrintSection({ hr }: { hr: HrDailyReport }) {
                 <th>پروژه و کار</th>
                 <th>ستون</th>
                 <th>وضعیت</th>
+                <th>شروع / پایان / ایجاد</th>
                 <th>مهلت</th>
                 <th>زمان</th>
               </tr>
@@ -163,6 +174,36 @@ export function HrDailyPrintSection({ hr }: { hr: HrDailyReport }) {
                     <td>
                       {task.overdue ? "انجام نشد (مهلت گذشته)" : STATUS_LABELS[task.status]}
                       {task.completedToday ? " · در این روز تکمیل شد" : ""}
+                    </td>
+                    <td>
+                      {task.status === "done" || task.completedToday ? (
+                        <>
+                          شروع:{" "}
+                          {task.startedAt
+                            ? timeFormatter.format(new Date(task.startedAt))
+                            : "—"}
+                          <br />
+                          پایان:{" "}
+                          {task.finishedAt
+                            ? task.completedToday
+                              ? timeFormatter.format(
+                                  new Date(task.finishedAt),
+                                )
+                              : dateTimeFormatter.format(
+                                  new Date(task.finishedAt),
+                                )
+                            : "—"}
+                        </>
+                      ) : (
+                        <>
+                          ایجاد:{" "}
+                          {task.createdAt
+                            ? dateFormatter.format(new Date(task.createdAt))
+                            : "—"}
+                          <br />
+                          زمان صرف‌شده: {formatWorkTime(task.seconds)}
+                        </>
+                      )}
                     </td>
                     <td>
                       {task.dueDate

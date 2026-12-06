@@ -311,6 +311,8 @@ export type HrTaskInfo = {
   status: ProjectTaskStatus;
   dueDate: string | null;
   dueTime: string | null;
+  createdAt: string | null;
+  completedAt: string | null;
 };
 
 function isoDayDiff(fromIso: string, toIso: string): number {
@@ -340,7 +342,8 @@ export function buildHrDailyReport({
 }: {
   isoDate: string;
   timeEntries: ProjectActivityTimeEntry[];
-  completedByUser: Map<string, Set<string>>;
+  /** person -> task -> completion time, only for completions on the report day. */
+  completedByUser: Map<string, Map<string, string>>;
   taskInfo: Map<string, HrTaskInfo>;
   missedByUser: Map<string, HrMissedDeadline[]>;
   visiblePeople: ProjectActivityPersonRef[];
@@ -371,7 +374,8 @@ export function buildHrDailyReport({
     if (!person) continue;
 
     const entries = entriesByUser.get(userId) ?? [];
-    const completedIds = completedByUser.get(userId) ?? new Set<string>();
+    const completed = completedByUser.get(userId) ?? new Map<string, string>();
+    const completedIds = new Set(completed.keys());
     const missed = missedByUser.get(userId) ?? [];
 
     if (entries.length === 0 && completedIds.size === 0 && missed.length === 0) {
@@ -409,6 +413,9 @@ export function buildHrDailyReport({
       const status: ProjectTaskStatus = info?.status ?? "todo";
       const dueDate = info?.dueDate ?? null;
       const completedToday = completedIds.has(taskId);
+      const taskEntries = entries
+        .filter((entry) => entry.taskId === taskId)
+        .sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
 
       taskRows.push({
         taskId,
@@ -420,6 +427,10 @@ export function buildHrDailyReport({
         seconds,
         dueDate,
         dueTime: info?.dueTime ?? null,
+        createdAt: info?.createdAt ?? null,
+        startedAt: taskEntries[0]?.startedAt ?? null,
+        finishedAt:
+          completed.get(taskId) ?? info?.completedAt ?? null,
         overdue: Boolean(dueDate && dueDate < isoDate && !completedToday && status !== "done"),
         completedToday,
       });

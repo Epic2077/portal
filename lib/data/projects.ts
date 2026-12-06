@@ -1824,6 +1824,8 @@ type HrTaskStateRow = Pick<
   | "due_date"
   | "due_time"
   | "assignee_id"
+  | "created_at"
+  | "completed_at"
 >;
 type HrStatusEventRow = {
   task_id: string | null;
@@ -1856,14 +1858,18 @@ async function loadHrDailyReport({
   range: { endAt: string };
   isoDate: string;
   timeEntries: ProjectActivityTimeEntry[];
-  completedByUser: Map<string, Set<string>>;
+  completedByUser: Map<string, Map<string, string>>;
   visiblePeople: ProjectActivityPersonRef[];
   selectedMemberId: string | null;
 }): Promise<HrDailyReport | null> {
   const trackedTaskIds = [
     ...new Set(timeEntries.map((entry) => entry.taskId)),
   ];
-  const completedTaskIds = [...new Set([...completedByUser.values()].flatMap((set) => [...set]))];
+  const completedTaskIds = [
+    ...new Set(
+      [...completedByUser.values()].flatMap((map) => [...map.keys()]),
+    ),
+  ];
   const activityTaskIds = [...new Set([...trackedTaskIds, ...completedTaskIds])];
 
   const [taskStateRows, overdueResult] = await Promise.all([
@@ -1873,7 +1879,7 @@ async function loadHrDailyReport({
         supabase
           .from("project_tasks")
           .select(
-            "id, project_id, title, column_id, status, due_date, due_time, assignee_id",
+            "id, project_id, title, column_id, status, due_date, due_time, assignee_id, created_at, completed_at",
           )
           .in("id", ids),
       "HR tasks",
@@ -1881,7 +1887,7 @@ async function loadHrDailyReport({
     supabase
       .from("project_tasks")
       .select(
-        "id, project_id, title, column_id, status, due_date, due_time, assignee_id",
+        "id, project_id, title, column_id, status, due_date, due_time, assignee_id, created_at, completed_at",
       )
       .lt("due_date", isoDate)
       .neq("status", "done")
@@ -2007,6 +2013,8 @@ async function loadHrDailyReport({
       status,
       dueDate: row.due_date,
       dueTime: row.due_time,
+      createdAt: row.created_at ?? null,
+      completedAt: row.completed_at ?? null,
     });
   }
 
@@ -2376,7 +2384,7 @@ export async function getProjectActivityAnalytics(
 
   let hr: HrDailyReport | null = null;
   if (safeFilters.period === "daily") {
-    const completedByUser = new Map<string, Set<string>>();
+    const completedByUser = new Map<string, Map<string, string>>();
     for (const event of events) {
       if (
         event.eventType !== "task_moved" ||
@@ -2386,9 +2394,10 @@ export async function getProjectActivityAnalytics(
       ) {
         continue;
       }
-      const set = completedByUser.get(event.actorId) ?? new Set<string>();
-      set.add(event.taskId);
-      completedByUser.set(event.actorId, set);
+      const map =
+        completedByUser.get(event.actorId) ?? new Map<string, string>();
+      map.set(event.taskId, event.occurredAt);
+      completedByUser.set(event.actorId, map);
     }
 
     hr = await loadHrDailyReport({

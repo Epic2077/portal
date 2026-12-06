@@ -519,6 +519,12 @@ export type HrTaskRow = {
   seconds: number;
   dueDate: string | null;
   dueTime: string | null;
+  /** When the task was created (used for tasks that are still open). */
+  createdAt: string | null;
+  /** Earliest tracked session start for this person on the report day. */
+  startedAt: string | null;
+  /** Completion time: the report day's `done` move, else the task's own. */
+  finishedAt: string | null;
   /** Due date passed before the report day and the task was not done. */
   overdue: boolean;
   /** Completed on the report day. */

@@ -451,9 +451,10 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   `buildHrDailyReport` produce, per person, the time spent per project and per
   task, the task's column/state at the end of that day (reconstructed from
   `project_task_events`), and the deadlines that passed while the task is still
-  open («انجام نشد» + days late). The raw activity feed (creation, deletion,
-  assignment changes) is hidden in the daily view and its print sheet;
-  weekly/monthly keep it.
+  open («انجام نشد» + days late). Done tasks carry their start (first tracked
+  session that day) and finish time; open tasks carry the spent time and the
+  creation date. The raw activity feed (creation, deletion, assignment changes)
+  is hidden in the daily view and its print sheet; weekly/monthly keep it.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

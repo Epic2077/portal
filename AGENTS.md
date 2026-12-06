@@ -377,7 +377,9 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   column/state at the end of that day (reconstructed from `project_task_events`,
   not the current row), and the deadlines that were already missed and are still
   open (direct `project_task_members`/legacy `assignee_id` assignments, flagged
-  «انجام نشد» with days late). It deliberately ignores noise events
+  «انجام نشد» with days late). Done tasks show their start (first tracked
+  session that day) and finish time; open tasks show the time spent so far and
+  the task's creation date. It deliberately ignores noise events
   (creation/deletion/assignment changes). Weekly/monthly keep the event feed and
   the per-person «روزنگار اعضا» worklog built from completed tasks
   (`task_moved → done`) + tracker intervals. A person filter narrows any report
