@@ -10,6 +10,7 @@ import { getActiveOrganization } from "@/lib/auth/active-org";
 import { getProjectActivityAnalytics } from "@/lib/data/projects";
 import { normalizeProjectActivityFilters } from "@/lib/projects/analytics";
 import { cn } from "@/lib/utils";
+import { requireOrgModule } from "@/lib/org/current";
 
 export const instant = false;
 
@@ -23,6 +24,7 @@ export default async function JobsAnalyticsPrintPage({
   searchParams: SearchParams;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const [{ org: slug }, raw] = await Promise.all([params, searchParams]);
   const [org, data] = await Promise.all([
     getActiveOrganization(slug),

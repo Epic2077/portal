@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ROLE_LABELS, toAppRole, type AppRole } from "@/lib/auth/roles";
 import { SCOPE_TAGS, type Scope, type ScopeMap } from "@/lib/auth/scopes";
+import type { OrgModules } from "@/lib/org/modules";
 
 export type SidebarUser = {
   name: string;
@@ -41,7 +42,6 @@ export type SidebarSections = {
   forms: boolean;
   projects: boolean;
 };
-
 /**
  * Sidebar categories, filtered by capability scope:
  *   سازمان          org.board.view (board) + directory.view (colleagues)
@@ -53,6 +53,7 @@ function buildNav(
   role: AppRole,
   scopes: ScopeMap,
   sections: SidebarSections,
+  modules: OrgModules,
   orgSlug: string,
 ): NavMainItem[] {
   const nav: NavMainItem[] = [];
@@ -180,7 +181,7 @@ function buildNav(
   const lunchScope: Scope = scopes["reports.lunch"];
   const servicesScope: Scope = scopes["reports.services"];
 
-  if (scopes["projects.view"] !== "none") {
+  if (modules.projects && scopes["projects.view"] !== "none") {
     reportItems.push({
       title: "تحلیل و روزنگار کارها",
       isActive: false,
@@ -189,7 +190,7 @@ function buildNav(
       tag: SCOPE_TAGS[scopes["projects.view"]],
     });
   }
-  if (lunchScope !== "none") {
+  if (modules.lunch && lunchScope !== "none") {
     // One lunch tab: the monthly report and the day list live on the same page.
     reportItems.push({
       title: "ناهار — گزارش و لیست روز",
@@ -199,7 +200,7 @@ function buildNav(
       tag: SCOPE_TAGS[lunchScope],
     });
   }
-  if (servicesScope !== "none") {
+  if (modules.services && servicesScope !== "none") {
     reportItems.push({
       title: "گزارش سرویس‌ها",
       isActive: false,
@@ -232,7 +233,7 @@ function buildNav(
 
   const adminItems: NavMainSubItem[] = [];
 
-  if (scopes["menu.manage"] !== "none") {
+  if (modules.lunch && scopes["menu.manage"] !== "none") {
     adminItems.push({
       title: "مدیریت منو",
       isActive: false,
@@ -242,7 +243,7 @@ function buildNav(
     });
   }
 
-  if (scopes["services.manage"] !== "none") {
+  if (modules.services && scopes["services.manage"] !== "none") {
     adminItems.push({
       title: "مدیریت سرویس‌ها",
       isActive: false,
@@ -252,7 +253,7 @@ function buildNav(
     });
   }
 
-  if (scopes["digital.manage"] !== "none") {
+  if (modules.config && scopes["digital.manage"] !== "none") {
     adminItems.push({
       title: "مدیریت کانفیگ‌ها",
       isActive: false,
@@ -272,7 +273,7 @@ function buildNav(
     });
   }
 
-  if (scopes["forms.manage"] !== "none") {
+  if (modules.forms && scopes["forms.manage"] !== "none") {
     adminItems.push({
       title: "مدیریت فرم‌ها",
       isActive: false,
@@ -340,6 +341,7 @@ export function AppSidebar({
   role,
   scopes,
   sections,
+  modules,
   teamManager,
   orgSlug,
   orgs,
@@ -351,6 +353,7 @@ export function AppSidebar({
   role: string;
   scopes: ScopeMap;
   sections: SidebarSections;
+  modules: OrgModules;
   teamManager?: boolean;
   orgSlug: string;
   orgs: OrgSwitcherOrg[];
@@ -359,8 +362,8 @@ export function AppSidebar({
 }) {
   const appRole = toAppRole(role);
   const nav = React.useMemo(
-    () => buildNav(appRole, scopes, sections, orgSlug),
-    [appRole, scopes, sections, orgSlug],
+    () => buildNav(appRole, scopes, sections, modules, orgSlug),
+    [appRole, scopes, sections, modules, orgSlug],
   );
 
   return (

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ProjectsDashboardView } from "@/components/projects/projects-dashboard-view";
 import { getProjectsDashboard } from "@/lib/data/projects";
 import type { ProjectsFilters } from "@/lib/projects/types";
+import { requireOrgModule } from "@/lib/org/current";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -46,6 +47,7 @@ async function ProjectsRoute({
   searchParams: SearchParams;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const [{ org }, raw] = await Promise.all([params, searchParams]);
   const data = await getProjectsDashboard(parseFilters(raw));
 

@@ -10,6 +10,7 @@ import { ROLE_LABELS, toAppRole } from "@/lib/auth/roles";
 import { getDigitalAdminData } from "@/lib/data/digital";
 import type { DigitalConfigView } from "@/lib/digital/types";
 import { cn } from "@/lib/utils";
+import { requireOrgModule } from "@/lib/org/current";
 
 import {
   createConfigForUser,
@@ -34,6 +35,7 @@ export default function AdminConfigPage() {
 
 async function ConfigView() {
   await connection();
+  await requireOrgModule("config");
 
   const data = await getDigitalAdminData();
   const activeConfigs = data.configs.filter(

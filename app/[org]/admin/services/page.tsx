@@ -29,6 +29,7 @@ import { getCategories } from "@/lib/data/categories";
 import { cn } from "@/lib/utils";
 
 import { deleteService, saveService } from "./actions";
+import { requireOrgModule } from "@/lib/org/current";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -60,6 +61,7 @@ export default function AdminServicesPage({
 
 async function ServicesView({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  await requireOrgModule("services");
 
   const access = await getMyAccess();
   const canEdit = access.hasAccess("services.manage");

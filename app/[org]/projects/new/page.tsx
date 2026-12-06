@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ProjectForm } from "@/components/projects/project-form";
 import { getMyAccess } from "@/lib/auth/permissions";
 import { getProjectFormOptions } from "@/lib/data/projects";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function NewProjectPage({
   params,
@@ -23,6 +24,7 @@ async function NewProjectRoute({
   params: Promise<{ org: string }>;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const { org } = await params;
   const [options, access] = await Promise.all([
     getProjectFormOptions(),

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { MyTasksView } from "@/components/projects/my-tasks-view";
 import { getMyTasks } from "@/lib/data/projects";
+import { requireOrgModule } from "@/lib/org/current";
 import {
   isProjectPriority,
   type MyTasksFilters,
@@ -74,6 +75,7 @@ async function MyTasksRoute({
   searchParams: SearchParams;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const [{ org }, raw] = await Promise.all([params, searchParams]);
   if (one(raw.view) === "analytics") {
     // Analytics moved to its own first-class tab; keep old links working.

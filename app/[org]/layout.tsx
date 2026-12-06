@@ -93,14 +93,17 @@ export default async function AppLayout({
           }}
           canCreateOrg={canCreateOrg}
           scopes={access.scopes}
+          modules={org.modules}
           sections={{
-            orgBoard: access.hasAccess("org.board.view"),
-            lunch: access.hasAccess("lunch.view"),
-            services: access.hasAccess("services.view"),
-            config: access.hasAccess("config.view"),
-            directory: access.hasAccess("directory.view"),
-            forms: access.hasAccess("forms.view"),
-            projects: access.hasAccess("projects.view"),
+            orgBoard: org.modules.board && access.hasAccess("org.board.view"),
+            lunch: org.modules.lunch && access.hasAccess("lunch.view"),
+            services: org.modules.services && access.hasAccess("services.view"),
+            config: org.modules.config && access.hasAccess("config.view"),
+            directory:
+              org.modules.directory && access.hasAccess("directory.view"),
+            forms: org.modules.forms && access.hasAccess("forms.view"),
+            projects:
+              org.modules.projects && access.hasAccess("projects.view"),
           }}
           teamManager={access.managedDepartmentIds.length > 0}
         />

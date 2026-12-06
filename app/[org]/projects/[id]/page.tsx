@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { ProjectDetailView } from "@/components/projects/project-detail-view";
 import { getProjectDetail } from "@/lib/data/projects";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function ProjectDetailPage({
   params,
@@ -23,6 +24,7 @@ async function ProjectDetailRoute({
   params: Promise<{ org: string; id: string }>;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const { org, id } = await params;
   const detail = await getProjectDetail(id);
 

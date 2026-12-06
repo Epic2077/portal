@@ -59,5 +59,7 @@ export async function createOrganization(
   const created = data as { slug?: string } | null;
   revalidatePath("/orgs");
   revalidatePath("/");
-  redirect(created?.slug ? `/${created.slug}` : "/orgs");
+  // New orgs start with the onboarding questionnaire (company → features →
+  // brand → teams/invites) and can skip it at any point.
+  redirect(created?.slug ? `/${created.slug}/onboarding` : "/orgs");
 }

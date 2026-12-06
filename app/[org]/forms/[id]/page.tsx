@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { FormDetailView } from "@/components/forms/form-detail-view";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getFormSubmission } from "@/lib/data/forms";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function FormDetailPage({
   params,
@@ -24,6 +25,7 @@ async function FormDetailRoute({
   params: Promise<{ org: string; id: string }>;
 }) {
   await connection();
+  await requireOrgModule("forms");
   const { org, id } = await params;
 
   // RLS returns null for forms this viewer may not see; render a 404 instead

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { JobsAnalyticsView } from "@/components/projects/jobs-analytics-view";
 import { getProjectActivityAnalytics } from "@/lib/data/projects";
 import { normalizeProjectActivityFilters } from "@/lib/projects/analytics";
+import { requireOrgModule } from "@/lib/org/current";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,6 +34,7 @@ async function AnalyticsRoute({
   searchParams: SearchParams;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const [{ org }, raw] = await Promise.all([params, searchParams]);
   const data = await getProjectActivityAnalytics(
     normalizeProjectActivityFilters({

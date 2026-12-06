@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { ProjectTaskDetailView } from "@/components/projects/project-task-detail-view";
 import { getProjectTaskCollaboration } from "@/lib/data/projects";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function ProjectTaskPage({
   params,
@@ -23,6 +24,7 @@ async function ProjectTaskRoute({
   params: Promise<{ org: string; id: string; taskId: string }>;
 }) {
   await connection();
+  await requireOrgModule("projects");
   const { org, id, taskId } = await params;
   const data = await getProjectTaskCollaboration(id, taskId);
 

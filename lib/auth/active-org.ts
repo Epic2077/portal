@@ -6,6 +6,11 @@ import { cache } from "react";
 
 import { getClaims } from "@/lib/auth/session";
 import { toAppRole, type AppRole } from "@/lib/auth/roles";
+import {
+  readOrgModules,
+  readOrgProfile,
+  type OrgModules,
+} from "@/lib/org/modules";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 
@@ -32,6 +37,11 @@ export type ActiveOrganization = {
   logoUrl: string | null;
   logoBackground: string | null;
   tagline: string | null;
+  website: string | null;
+  industry: string | null;
+  description: string | null;
+  onboardedAt: string | null;
+  modules: OrgModules;
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -174,6 +184,7 @@ export const getActiveOrganization = cache(
     }
 
     const branding = readOrgBranding(row.settings);
+    const profile = readOrgProfile(row.settings);
 
     return {
       id: row.id,
@@ -184,6 +195,11 @@ export const getActiveOrganization = cache(
       logoUrl: branding.logoUrl,
       logoBackground: branding.logoBackground,
       tagline: branding.tagline,
+      website: profile.website,
+      industry: profile.industry,
+      description: profile.description,
+      onboardedAt: profile.onboardedAt,
+      modules: readOrgModules(row.settings),
     };
   },
 );

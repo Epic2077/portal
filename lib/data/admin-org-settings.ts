@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 import { readOrgBranding } from "@/lib/auth/active-org";
 import { currentOrganizationId, orgBasePath } from "@/lib/auth/org-path";
 import { getMyAccess } from "@/lib/auth/permissions";
+import {
+  readOrgModules,
+  readOrgProfile,
+  type OrgModules,
+} from "@/lib/org/modules";
 import { createClient } from "@/lib/supabase/server";
 
 export type OrgSettingsData = {
@@ -15,6 +20,11 @@ export type OrgSettingsData = {
   logoUrl: string | null;
   logoBackground: string | null;
   tagline: string | null;
+  website: string | null;
+  industry: string | null;
+  description: string | null;
+  onboardedAt: string | null;
+  modules: OrgModules;
 };
 
 /**
@@ -46,6 +56,7 @@ export async function getOrgSettings(): Promise<OrgSettingsData> {
   }
 
   const branding = readOrgBranding(data.settings);
+  const profile = readOrgProfile(data.settings);
 
   return {
     id: data.id,
@@ -55,5 +66,10 @@ export async function getOrgSettings(): Promise<OrgSettingsData> {
     logoUrl: branding.logoUrl,
     logoBackground: branding.logoBackground,
     tagline: branding.tagline,
+    website: profile.website,
+    industry: profile.industry,
+    description: profile.description,
+    onboardedAt: profile.onboardedAt,
+    modules: readOrgModules(data.settings),
   };
 }

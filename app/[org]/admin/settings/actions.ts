@@ -9,6 +9,7 @@ import { currentOrganizationId, revalidateOrg } from "@/lib/auth/org-path";
 import { getMyAccess } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { ORG_MODULE_KEYS } from "@/lib/org/modules";
 import type { Json } from "@/lib/supabase/types";
 
 const BUCKET = "org-assets";
@@ -36,6 +37,16 @@ const BrandingSchema = z.object({
       "نشانی لوگو باید با / یا https:// شروع شود.",
     ),
   tagline: z.string().trim().max(120, "زیرعنوان طولانی است."),
+  website: z
+    .string()
+    .trim()
+    .max(200, "نشانی وب‌سایت طولانی است.")
+    .refine(
+      (value) => value === "" || /^https:\/\/[^\s]+$/i.test(value),
+      "نشانی وب‌سایت باید با https:// شروع شود.",
+    ),
+  industry: z.string().trim().max(80, "حوزه فعالیت طولانی است."),
+  description: z.string().trim().max(1000, "توضیحات بیش از حد طولانی است."),
   logoBackground: z.string().trim().max(7),
   useDefaultLogoBackground: z.boolean(),
 });
@@ -113,8 +124,7 @@ async function writeSettings(
   return { ok: "تنظیمات سازمان ذخیره شد." };
 }
 
-export async function updateOrganizationBranding(
-  _state: AdminFormState,
+export async function updateOrganizationBranding(  _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const context = await requireManageContext();
@@ -126,6 +136,9 @@ export async function updateOrganizationBranding(
     name: formData.get("name"),
     logoUrl: formData.get("logoUrl") ?? "",
     tagline: formData.get("tagline") ?? "",
+    website: formData.get("website") ?? "",
+    industry: formData.get("industry") ?? "",
+    description: formData.get("description") ?? "",
     logoBackground: formData.get("logoBackground") ?? "",
     useDefaultLogoBackground: formData.get("useDefaultLogoBackground") === "on",
   });
@@ -154,6 +167,24 @@ export async function updateOrganizationBranding(
     delete settings.tagline;
   }
 
+  if (parsed.data.website) {
+    settings.website = parsed.data.website;
+  } else {
+    delete settings.website;
+  }
+
+  if (parsed.data.industry) {
+    settings.industry = parsed.data.industry;
+  } else {
+    delete settings.industry;
+  }
+
+  if (parsed.data.description) {
+    settings.description = parsed.data.description;
+  } else {
+    delete settings.description;
+  }
+
   if (
     parsed.data.useDefaultLogoBackground ||
     !parsed.data.logoBackground
@@ -171,8 +202,31 @@ export async function updateOrganizationBranding(
   });
 }
 
-export async function uploadOrgLogo(
+/** Turns organization modules on/off from the settings page. */
+export async function updateOrganizationModules(
   _state: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const context = await requireManageContext();
+  if ("error" in context) {
+    return { error: context.error };
+  }
+
+  const settings = await readSettings(context.organizationId);
+  if (!settings) {
+    return { error: "تنظیمات سازمان خوانده نشد." };
+  }
+
+  const modules: Record<string, boolean> = {};
+  for (const key of ORG_MODULE_KEYS) {
+    modules[key] = formData.get(`module_${key}`) === "on";
+  }
+  settings.modules = modules;
+
+  return writeSettings(context.organizationId, { settings });
+}
+
+export async function uploadOrgLogo(  _state: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
   const context = await requireManageContext();

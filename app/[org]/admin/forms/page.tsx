@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { AdminFormsView } from "@/components/admin/forms/admin-forms-view";
 import { getAdminForms } from "@/lib/data/forms";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function AdminFormsPage({
   params,
@@ -22,6 +23,7 @@ async function AdminFormsRoute({
   params: Promise<{ org: string }>;
 }) {
   await connection();
+  await requireOrgModule("forms");
   const { org } = await params;
   const data = await getAdminForms();
 

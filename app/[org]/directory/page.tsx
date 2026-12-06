@@ -10,6 +10,7 @@ import type { DirectoryEntry } from "@/lib/data/directory";
 import { getDirectory } from "@/lib/data/directory";
 import { cn, getInitials } from "@/lib/utils";
 import { orgBasePath } from "@/lib/auth/org-path";
+import { requireOrgModule } from "@/lib/org/current";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -27,6 +28,7 @@ export default function DirectoryPage({
 
 async function DirectoryView({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  await requireOrgModule("directory");
 
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";

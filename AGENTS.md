@@ -97,6 +97,8 @@ app/
   [org]/tasks/               cross-project «کارهای من» (the old ?view=analytics
                              links redirect to /analytics)
   [org]/analytics/           first-class «تحلیل و روزنگار کارها» report tab
+  [org]/onboarding/          post-creation wizard: company profile → modules →
+                             branding → teams/invite link (skippable)
   (print)/[org]/forms/[id]/print/  A4 print/PDF route without the org shell
   (print)/[org]/tasks/analytics/print/  A4 activity report print/PDF
   [org]/admin/               capability-gated area (layout redirects if none)
@@ -110,7 +112,7 @@ app/
     forms/                   all requests + custom templates (forms.manage)
     members/                 org members + invite links (org.members.*)
     permissions/             role matrix + categories; teams/[id]; people/[id]
-    settings/                org name, tagline, logo + logo tile colour (org.manage)
+    settings/                org profile + branding + module toggles (org.manage)
     config/                  V2Ray admin (digital.manage)
     events/                  main/secondary org events (org.events.manage)
   join/[token]/              invite acceptance (signed-out → /login?next=…)
@@ -124,6 +126,7 @@ components/
   lunch/  services/  digital/  admin/   feature components
   forms/                     composer, signature pad, detail, print sheet
   projects/                  project grid, dynamic Kanban, task assignment and timers
+  onboarding/                org onboarding wizard (company/features/brand/people)
   shared/persian-calendar.tsx          Persian date helpers (client-safe)
   ui/                        shadcn primitives (single source for UI atoms)
 lib/
@@ -133,6 +136,7 @@ lib/
   lunch/ services/ digital/  "use server" actions + module types
   forms/    templates, shared types, submit/upload/decision actions
   projects/ types, create/update/member/task actions
+  org/      module catalogue + per-request module guard (client-safe catalogue)
   supabase/ client (browser), server (RSC/actions), admin (service role),
             proxy (session refresh), env, models (app types), types (DB types)
   v2ray/xui.ts              3x-ui panel client (server-only)
@@ -147,6 +151,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 
 | Module (UI)                 | Route / entry                               | Capability                                                | Loader → actions                                                       |
 | --------------------------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| راه‌اندازی سازمان            | `/[org]/onboarding`                         | `org.manage` (`all`)                                      | `app/[org]/onboarding/actions.ts` → settings `modules`/profile        |
 | ناهار (lunch booking)       | `/[org]/?tab=lunch`                         | `lunch.view`                                              | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                           |
 | سرویس‌ها (coffee, tea, …)   | `/[org]/?tab=services`                      | `services.view`                                           | `lib/data/services.ts` → `lib/services/actions.ts`                     |
 | کانفیگ (V2Ray)              | `/[org]/?tab=config`                        | `config.view`                                             | `lib/data/digital.ts` → `lib/digital/actions.ts`                       |
@@ -165,7 +170,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
 | کاربران                     | `/[org]/admin/users`, `…/export`            | `users.view` / `users.manage`                             | `lib/data/admin-users.ts` → page actions                               |
 | اعضا و دعوت‌ها               | `/[org]/admin/members`                      | `org.members.manage` / `org.members.invite`               | `lib/data/admin-members.ts` → `app/[org]/admin/members/actions.ts`     |
-| تنظیمات سازمان (برندینگ)    | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
+| تنظیمات سازمان              | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
 | پذیرش دعوت                  | `/join/[token]`                             | invite token holder                                       | `app/join/actions.ts` → `accept_organization_invite()`                 |
 | دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/permissions{,/teams,/people}` | `permissions.manage` / `teams.manage`                     | `lib/data/admin-permissions.ts`                                        |
 | کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
@@ -235,8 +240,16 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   `/login?next=…`). Branding (name, tagline, logo upload to the public
   `org-assets` bucket, colour behind the logo tile) is `/[org]/admin/settings`
   behind `org.manage`; an empty logo renders `/logo/logo.png` and an empty colour
-  keeps the tile transparent. Still pending: org-scoping the remaining
-  service-role reads.
+  keeps the tile transparent. **Organization modules** are product toggles
+  stored in `organizations.settings.modules` (missing key = enabled): the
+  `/orgs` creation flow redirects to `/[org]/onboarding` (company profile →
+  modules → branding → teams + invite link; skippable), and
+  `/[org]/admin/settings` edits the same values later behind `org.manage`.
+  `lib/org/modules.ts` is the client-safe catalogue, `lib/org/current.ts`
+  (`requireOrgModule`) guards module-owned pages, and the sidebar hides
+  disabled modules — capabilities stay the authorization layer, so a hidden
+  module remains protected by RLS/capability checks. Still pending: org-scoping
+  the remaining service-role reads.
 
 ## 6. Data & mutation conventions
 

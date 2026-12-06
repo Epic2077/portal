@@ -9,6 +9,8 @@ import { getMyAccess } from "@/lib/auth/permissions";
 import { getLunchMonth } from "@/lib/data/lunch";
 import { getServicesToday } from "@/lib/data/services";
 import { getMyDigitalTab } from "@/lib/data/digital";
+import { getCurrentOrgModules } from "@/lib/org/current";
+import { DEFAULT_ORG_MODULES } from "@/lib/org/modules";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -57,11 +59,17 @@ async function LunchRoute({
 
   const [{ org }, params] = await Promise.all([routeParams, searchParams]);
   const access = await getMyAccess();
+  const modules =
+    (await getCurrentOrgModules())?.modules ?? DEFAULT_ORG_MODULES;
 
   // Landing page: open the org board by default. Tab links (`?tab=…`) and lunch
   // month links (`?y=&m=`) keep the employee tabs, and users without
   // `org.board.view` fall through to their first available tab.
-  if (Object.keys(params).length === 0 && access.hasAccess("org.board.view")) {
+  if (
+    Object.keys(params).length === 0 &&
+    modules.board &&
+    access.hasAccess("org.board.view")
+  ) {
     redirect(`/${org}/org`);
   }
 
@@ -70,9 +78,9 @@ async function LunchRoute({
   const year = parseYear(params.y) ?? today.year;
   const month = parseMonth(params.m) ?? today.month;
 
-  const canLunch = access.hasAccess("lunch.view");
-  const canServices = access.hasAccess("services.view");
-  const canConfig = access.hasAccess("config.view");
+  const canLunch = modules.lunch && access.hasAccess("lunch.view");
+  const canServices = modules.services && access.hasAccess("services.view");
+  const canConfig = modules.config && access.hasAccess("config.view");
 
   const tabs: TabId[] = [];
   if (canLunch) tabs.push("lunch");

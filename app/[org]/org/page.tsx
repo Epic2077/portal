@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
 import OrgBoardView from "@/components/org/org-board-view";
 import { getOrgBoard } from "@/lib/data/org-board";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function OrgBoardPage() {
   return (
@@ -16,6 +17,7 @@ export default function OrgBoardPage() {
 async function OrgBoard() {
   // Live counts and "today" values: render per request, never at prerender.
   await connection();
+  await requireOrgModule("board");
   const data = await getOrgBoard();
 
   return (

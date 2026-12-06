@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { NewForm } from "@/components/forms/new-form";
 import { getFormComposer } from "@/lib/data/forms";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function NewFormPage({
   params,
@@ -23,6 +24,7 @@ async function ComposerRoute({
 }) {
   // Today's date drives the Shamsi pickers' defaults.
   await connection();
+  await requireOrgModule("forms");
   const { org } = await params;
   const composer = await getFormComposer();
 

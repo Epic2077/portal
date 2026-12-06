@@ -24,6 +24,7 @@ import { ROLE_LABELS } from "@/lib/auth/roles";
 import { orgBasePath } from "@/lib/auth/org-path";
 import { getLunchReport } from "@/lib/data/admin-report";
 import { cn } from "@/lib/utils";
+import { requireOrgModule } from "@/lib/org/current";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -59,6 +60,7 @@ export default function AdminLunchPage({
 
 async function LunchRoute({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  await requireOrgModule("lunch");
 
   const [params, base, access] = await Promise.all([
     searchParams,

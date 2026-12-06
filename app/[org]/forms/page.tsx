@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { FormsOverviewView } from "@/components/forms/forms-overview-view";
 import { getFormsOverview } from "@/lib/data/forms";
+import { requireOrgModule } from "@/lib/org/current";
 
 export default function FormsPage({
   params,
@@ -23,6 +24,7 @@ async function FormsRoute({
 }) {
   // The loader resolves the viewer's access and the relative queues per request.
   await connection();
+  await requireOrgModule("forms");
   const { org } = await params;
   const data = await getFormsOverview();
 

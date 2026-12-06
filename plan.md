@@ -455,6 +455,16 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   session that day) and finish time; open tasks carry the spent time and the
   creation date. The raw activity feed (creation, deletion, assignment changes)
   is hidden in the daily view and its print sheet; weekly/monthly keep it.
+- Organization onboarding: after `create_organization()`, `/orgs` redirects to
+  `/[org]/onboarding` — a skippable four-step wizard (company profile
+  name/website/industry/description → module toggles → branding (tagline, logo
+  upload/URL, tile colour) → teams + a shareable invite link). Answers are
+  stored in `organizations.settings` (`website`, `industry`, `description`,
+  `modules`, `onboarded_at`), and `lib/org/modules.ts` is the shared catalogue.
+  `/[org]/admin/settings` now edits the same profile, has a «امکانات سازمان»
+  checklist and links back to the wizard. Disabled modules disappear from the
+  sidebar; `requireOrgModule()` redirects direct URLs to the org home, while
+  capabilities/RLS remain the authorization layer.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

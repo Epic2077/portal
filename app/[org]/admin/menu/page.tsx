@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { adminFieldClass } from "@/lib/admin/styles";
 import { getCategories } from "@/lib/data/categories";
 import { getMenuAdminData } from "@/lib/data/admin-menu";
+import { requireOrgModule } from "@/lib/org/current";
 
 import {
   deleteMenuOverride,
@@ -34,6 +35,7 @@ export default function AdminMenuPage() {
 
 async function MenuView() {
   await connection();
+  await requireOrgModule("lunch");
 
   const [data, allCategories] = await Promise.all([
     getMenuAdminData(),
