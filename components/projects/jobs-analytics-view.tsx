@@ -14,6 +14,7 @@ import {
 
 import { ShamsiDatePicker } from "@/components/shared/shamsi-date-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { HrDailyReportView } from "@/components/projects/hr-daily-report-view";
 import { JobsNavigation } from "@/components/projects/jobs-navigation";
 import { PersonAvatar } from "@/components/projects/project-badges";
 import { groupProjectActivityByPerson } from "@/lib/projects/analytics";
@@ -288,8 +289,9 @@ export function JobsAnalyticsView({
             تحلیل کارها
           </h1>
           <p className="mt-1 text-[10px] text-muted-foreground sm:text-xs">
-            روزنگار خودکار هر نفر: کارهای انجام‌شده، گفتگوها و زمان ثبت‌شده در
-            بازه انتخابی.
+            {data.filters.period === "daily"
+              ? "گزارش روزانه منابع انسانی: زمان هر پروژه و کار، وضعیت ستون و مهلت‌های ازدست‌رفته."
+              : "روزنگار خودکار هر نفر: کارهای انجام‌شده، گفتگوها و زمان ثبت‌شده در بازه انتخابی."}
           </p>
         </div>
         <Link
@@ -445,6 +447,10 @@ export function JobsAnalyticsView({
             </div>
           ) : null}
 
+          {data.hr ? (
+            <HrDailyReportView hr={data.hr} orgSlug={orgSlug} />
+          ) : (
+            <>
           <section className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             {summaryCards.map((card) => (
               <div
@@ -569,6 +575,8 @@ export function JobsAnalyticsView({
               </ol>
             )}
           </section>
+            </>
+          )}
         </>
       )}
     </div>

@@ -1,5 +1,10 @@
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import type {
+  HrDailyReport,
+  HrMissedDeadline,
+  HrPersonReport,
+  HrProjectTime,
+  HrTaskRow,
   ProjectActivityEvent,
   ProjectActivityFilters,
   ProjectActivityPeriod,
@@ -8,6 +13,7 @@ import type {
   ProjectActivityRange,
   ProjectActivityScope,
   ProjectActivityTimeEntry,
+  ProjectTaskStatus,
 } from "@/lib/projects/types";
 
 type SearchValue = string | string[] | undefined;
@@ -295,4 +301,208 @@ export function groupProjectActivityByPerson({
       b.completedTasks.length - a.completedTasks.length ||
       a.fullName.localeCompare(b.fullName, "fa"),
   );
+}
+
+export type HrTaskInfo = {
+  title: string;
+  projectId: string | null;
+  projectName: string;
+  columnName: string;
+  status: ProjectTaskStatus;
+  dueDate: string | null;
+  dueTime: string | null;
+};
+
+function isoDayDiff(fromIso: string, toIso: string): number {
+  return Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) /
+        86_400_000,
+    ),
+  );
+}
+
+/**
+ * HR-ready daily report: per person, the time spent per project and per task,
+ * the task's column/state at the end of the day, and the deadlines that were
+ * already missed. It intentionally ignores noise events (creation, assignment
+ * changes, edits) — this is a work report, not an audit feed.
+ */
+export function buildHrDailyReport({
+  isoDate,
+  timeEntries,
+  completedByUser,
+  taskInfo,
+  missedByUser,
+  visiblePeople,
+  selectedMemberId,
+}: {
+  isoDate: string;
+  timeEntries: ProjectActivityTimeEntry[];
+  completedByUser: Map<string, Set<string>>;
+  taskInfo: Map<string, HrTaskInfo>;
+  missedByUser: Map<string, HrMissedDeadline[]>;
+  visiblePeople: ProjectActivityPersonRef[];
+  selectedMemberId: string | null;
+}): HrDailyReport {
+  const personById = new Map(
+    visiblePeople.map((person) => [person.id, person] as const),
+  );
+  const entriesByUser = new Map<string, ProjectActivityTimeEntry[]>();
+
+  for (const entry of timeEntries) {
+    if (!entry.userId) continue;
+    const list = entriesByUser.get(entry.userId) ?? [];
+    list.push(entry);
+    entriesByUser.set(entry.userId, list);
+  }
+
+  const targetIds = selectedMemberId
+    ? personById.has(selectedMemberId)
+      ? [selectedMemberId]
+      : []
+    : visiblePeople.map((person) => person.id);
+
+  const people: HrPersonReport[] = [];
+
+  for (const userId of targetIds) {
+    const person = personById.get(userId);
+    if (!person) continue;
+
+    const entries = entriesByUser.get(userId) ?? [];
+    const completedIds = completedByUser.get(userId) ?? new Set<string>();
+    const missed = missedByUser.get(userId) ?? [];
+
+    if (entries.length === 0 && completedIds.size === 0 && missed.length === 0) {
+      continue;
+    }
+
+    const secondsByTask = new Map<string, number>();
+    for (const entry of entries) {
+      secondsByTask.set(
+        entry.taskId,
+        (secondsByTask.get(entry.taskId) ?? 0) + entry.seconds,
+      );
+    }
+
+    const projectSeconds = new Map<string, HrProjectTime>();
+    for (const entry of entries) {
+      const info = taskInfo.get(entry.taskId);
+      const projectId = info?.projectId ?? entry.projectId;
+      const key = projectId ?? "none";
+      const current = projectSeconds.get(key) ?? {
+        projectId,
+        projectName: info?.projectName ?? entry.projectName ?? "بدون پروژه",
+        seconds: 0,
+      };
+      current.seconds += entry.seconds;
+      projectSeconds.set(key, current);
+    }
+
+    const taskRows: HrTaskRow[] = [];
+    const taskIds = new Set([...secondsByTask.keys(), ...completedIds]);
+
+    for (const taskId of taskIds) {
+      const info = taskInfo.get(taskId);
+      const seconds = secondsByTask.get(taskId) ?? 0;
+      const status: ProjectTaskStatus = info?.status ?? "todo";
+      const dueDate = info?.dueDate ?? null;
+      const completedToday = completedIds.has(taskId);
+
+      taskRows.push({
+        taskId,
+        title: info?.title ?? "کار حذف‌شده",
+        projectId: info?.projectId ?? null,
+        projectName: info?.projectName ?? "بدون پروژه",
+        columnName: info?.columnName ?? "—",
+        status,
+        seconds,
+        dueDate,
+        dueTime: info?.dueTime ?? null,
+        overdue: Boolean(dueDate && dueDate < isoDate && !completedToday && status !== "done"),
+        completedToday,
+      });
+    }
+
+    taskRows.sort(
+      (a, b) =>
+        Number(b.completedToday) - Number(a.completedToday) ||
+        Number(b.overdue) - Number(a.overdue) ||
+        b.seconds - a.seconds ||
+        a.title.localeCompare(b.title, "fa"),
+    );
+
+    people.push({
+      ...person,
+      totalSeconds: entries.reduce((total, entry) => total + entry.seconds, 0),
+      projectTimes: [...projectSeconds.values()].sort(
+        (a, b) => b.seconds - a.seconds,
+      ),
+      tasks: taskRows,
+      missedDeadlines: [...missed].sort(
+        (a, b) => b.daysLate - a.daysLate,
+      ),
+      completedCount: completedIds.size,
+      inProgressCount: taskRows.filter(
+        (task) => task.seconds > 0 && task.status === "doing",
+      ).length,
+      notStartedCount: taskRows.filter(
+        (task) => task.seconds > 0 && task.status === "todo",
+      ).length,
+      trackedTaskCount: taskRows.filter((task) => task.seconds > 0).length,
+    });
+  }
+
+  people.sort(
+    (a, b) =>
+      b.totalSeconds - a.totalSeconds ||
+      b.completedCount - a.completedCount ||
+      b.missedDeadlines.length - a.missedDeadlines.length ||
+      a.fullName.localeCompare(b.fullName, "fa"),
+  );
+
+  const projectTotals = new Map<string, HrProjectTime>();
+  for (const person of people) {
+    for (const project of person.projectTimes) {
+      const key = project.projectId ?? "none";
+      const current = projectTotals.get(key) ?? { ...project, seconds: 0 };
+      current.seconds += project.seconds;
+      projectTotals.set(key, current);
+    }
+  }
+
+  return {
+    isoDate,
+    people,
+    projectTotals: [...projectTotals.values()].sort(
+      (a, b) => b.seconds - a.seconds,
+    ),
+    totals: {
+      seconds: people.reduce((total, person) => total + person.totalSeconds, 0),
+      completed: people.reduce(
+        (total, person) => total + person.completedCount,
+        0,
+      ),
+      inProgress: people.reduce(
+        (total, person) => total + person.inProgressCount,
+        0,
+      ),
+      notStarted: people.reduce(
+        (total, person) => total + person.notStartedCount,
+        0,
+      ),
+      missed: people.reduce(
+        (total, person) => total + person.missedDeadlines.length,
+        0,
+      ),
+      people: people.length,
+      projects: projectTotals.size,
+    },
+  };
+}
+
+/** Days a deadline is late relative to the report day (0 = not late). */
+export function daysLateFrom(dueDate: string, isoDate: string): number {
+  return isoDayDiff(dueDate, isoDate);
 }

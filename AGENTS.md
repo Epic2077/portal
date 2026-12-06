@@ -370,15 +370,22 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   `20261203170000_project_workflow_analytics.sql` to enable collaboration.
   The «تحلیل کارها» tab at `/[org]/analytics` (first-class sidebar entry; the
   old `/[org]/tasks?view=analytics` URLs redirect there) reports daily, weekly
-  (Saturday–Friday) and monthly events and tracked time in Tehran time. Its
-  «روزنگار اعضا» section groups the feed into one automatic worklog per person:
-  completed tasks (from `task_moved → done` events) with the minutes tracked on
-  each, every tracked timer interval, and per-person totals. A person filter
-  narrows the report inside the viewer's scope. Employees see themselves, team
-  managers see their team (including department managers via
+  (Saturday–Friday) and monthly events and tracked time in Tehran time.
+  **Daily is an HR-ready work report** (`lib/data/projects.ts`
+  `loadHrDailyReport` → `buildHrDailyReport` in `lib/projects/analytics.ts`):
+  per person it lists the time spent per project and per task, each task's
+  column/state at the end of that day (reconstructed from `project_task_events`,
+  not the current row), and the deadlines that were already missed and are still
+  open (direct `project_task_members`/legacy `assignee_id` assignments, flagged
+  «انجام نشد» with days late). It deliberately ignores noise events
+  (creation/deletion/assignment changes). Weekly/monthly keep the event feed and
+  the per-person «روزنگار اعضا» worklog built from completed tasks
+  (`task_moved → done`) + tracker intervals. A person filter narrows any report
+  inside the viewer's scope. Employees see themselves, team managers see their
+  team (including department managers via
   `20261205120000_project_team_manager_visibility.sql`), and all-scope access
   sees the organization. Its browser print route supports Save as PDF and
-  includes the per-person worklog. Apply
+  includes the same per-person breakdown. Apply
   `20261203200000_project_activity_analytics.sql` after collaboration to enable
   project/task description snapshots, comment previews and per-user unread
   activity markers.

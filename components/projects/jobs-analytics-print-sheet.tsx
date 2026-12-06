@@ -4,6 +4,7 @@ import {
   type ProjectActivityAnalyticsData,
 } from "@/lib/projects/types";
 import { groupProjectActivityByPerson } from "@/lib/projects/analytics";
+import { HrDailyPrintSection } from "@/components/projects/hr-daily-print-section";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
@@ -79,7 +80,11 @@ export function JobsAnalyticsPrintSheet({
           </span>
         </div>
         <div className="sheet-doc-title">
-          <strong>گزارش تحلیل کارها</strong>
+          <strong>
+            {data.filters.period === "daily"
+              ? "گزارش روزانه کارها"
+              : "گزارش تحلیل کارها"}
+          </strong>
           <span>{PROJECT_ACTIVITY_PERIOD_LABELS[data.filters.period]}</span>
           <span>{data.range.label}</span>
         </div>
@@ -98,26 +103,30 @@ export function JobsAnalyticsPrintSheet({
               <dd>{selectedPerson.fullName}</dd>
             </div>
           ) : null}
-          <div>
-            <dt>فعالیت:</dt>
-            <dd>{data.summary.eventCount.toLocaleString("fa-IR")}</dd>
-          </div>
-          <div>
-            <dt>نظر و پیام:</dt>
-            <dd>{data.summary.commentCount.toLocaleString("fa-IR")}</dd>
-          </div>
-          <div>
-            <dt>کار تکمیل‌شده:</dt>
-            <dd>{data.summary.completedTaskCount.toLocaleString("fa-IR")}</dd>
-          </div>
-          <div>
-            <dt>پروژه:</dt>
-            <dd>{data.summary.projectCount.toLocaleString("fa-IR")}</dd>
-          </div>
-          <div>
-            <dt>زمان ثبت‌شده:</dt>
-            <dd>{formatDuration(data.summary.trackedSeconds)}</dd>
-          </div>
+          {data.hr ? null : (
+            <>
+              <div>
+                <dt>فعالیت:</dt>
+                <dd>{data.summary.eventCount.toLocaleString("fa-IR")}</dd>
+              </div>
+              <div>
+                <dt>نظر و پیام:</dt>
+                <dd>{data.summary.commentCount.toLocaleString("fa-IR")}</dd>
+              </div>
+              <div>
+                <dt>کار تکمیل‌شده:</dt>
+                <dd>{data.summary.completedTaskCount.toLocaleString("fa-IR")}</dd>
+              </div>
+              <div>
+                <dt>پروژه:</dt>
+                <dd>{data.summary.projectCount.toLocaleString("fa-IR")}</dd>
+              </div>
+              <div>
+                <dt>زمان ثبت‌شده:</dt>
+                <dd>{formatDuration(data.summary.trackedSeconds)}</dd>
+              </div>
+            </>
+          )}
         </dl>
       </section>
 
@@ -128,6 +137,10 @@ export function JobsAnalyticsPrintSheet({
         </p>
       ) : null}
 
+      {data.hr ? (
+        <HrDailyPrintSection hr={data.hr} />
+      ) : (
+        <>
       <section className="sheet-section">
         <h2 className="sheet-section-title">روزنگار اعضا</h2>
         {people.length === 0 ? (
@@ -298,6 +311,8 @@ export function JobsAnalyticsPrintSheet({
           </table>
         )}
       </section>
+        </>
+      )}
 
       <footer className="sheet-footer">
         <span>

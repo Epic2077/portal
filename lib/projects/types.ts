@@ -501,6 +501,67 @@ export type ProjectActivityPerson = ProjectActivityPersonRef & {
   commentCount: number;
 };
 
+/** Time a person spent on one project during the report day. */
+export type HrProjectTime = {
+  projectId: string | null;
+  projectName: string;
+  seconds: number;
+};
+
+/** One task in the HR daily report with the state it had at the end of the day. */
+export type HrTaskRow = {
+  taskId: string;
+  title: string;
+  projectId: string | null;
+  projectName: string;
+  columnName: string;
+  status: ProjectTaskStatus;
+  seconds: number;
+  dueDate: string | null;
+  dueTime: string | null;
+  /** Due date passed before the report day and the task was not done. */
+  overdue: boolean;
+  /** Completed on the report day. */
+  completedToday: boolean;
+};
+
+export type HrMissedDeadline = {
+  taskId: string;
+  title: string;
+  projectId: string | null;
+  projectName: string;
+  dueDate: string;
+  columnName: string;
+  daysLate: number;
+};
+
+export type HrPersonReport = ProjectActivityPersonRef & {
+  totalSeconds: number;
+  projectTimes: HrProjectTime[];
+  tasks: HrTaskRow[];
+  missedDeadlines: HrMissedDeadline[];
+  completedCount: number;
+  inProgressCount: number;
+  notStartedCount: number;
+  trackedTaskCount: number;
+};
+
+/** HR-ready daily report: what each person worked on and what slipped. */
+export type HrDailyReport = {
+  isoDate: string;
+  people: HrPersonReport[];
+  projectTotals: HrProjectTime[];
+  totals: {
+    seconds: number;
+    completed: number;
+    inProgress: number;
+    notStarted: number;
+    missed: number;
+    people: number;
+    projects: number;
+  };
+};
+
 export type ProjectActivityAnalyticsData = {
   available: boolean;
   eventsAvailable: boolean;
@@ -516,6 +577,8 @@ export type ProjectActivityAnalyticsData = {
   selectedMemberId: string | null;
   events: ProjectActivityEvent[];
   timeEntries: ProjectActivityTimeEntry[];
+  /** Structured HR report; only built for the daily period. */
+  hr: HrDailyReport | null;
   summary: {
     eventCount: number;
     commentCount: number;

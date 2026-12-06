@@ -36,7 +36,10 @@ import {
   type ProjectActivityAnalyticsData,
   type ProjectActivityEvent,
   type ProjectActivityFilters,
+  type ProjectActivityPersonRef,
   type ProjectActivityTimeEntry,
+  type HrDailyReport,
+  type HrMissedDeadline,
   type ProjectTimerPickerData,
   type ProjectTaskItem,
   type ProjectTaskAssignee,
@@ -47,6 +50,11 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getProjectActivityRange } from "@/lib/projects/analytics";
+import {
+  buildHrDailyReport,
+  daysLateFrom,
+  type HrTaskInfo,
+} from "@/lib/projects/analytics";
 import type { Database, Json } from "@/lib/supabase/types";
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
@@ -1806,6 +1814,256 @@ async function loadRowsByIds<T>(
   return rows;
 }
 
+type HrTaskStateRow = Pick<
+  TaskRow,
+  | "id"
+  | "project_id"
+  | "title"
+  | "column_id"
+  | "status"
+  | "due_date"
+  | "due_time"
+  | "assignee_id"
+>;
+type HrStatusEventRow = {
+  task_id: string | null;
+  to_status: string | null;
+  to_column_id: string | null;
+};
+type HrTaskMemberRow = Pick<
+  TaskMemberRow,
+  "task_id" | "user_id" | "department_id"
+>;
+
+const HR_OVERDUE_LIMIT = 300;
+
+/**
+ * Loads the structured daily data: the state each tracked/completed task had at
+ * the end of the report day (reconstructed from its events) and the deadlines
+ * that were already missed. Returns null when the workflow tables are missing so
+ * the page keeps its simple fallback.
+ */
+async function loadHrDailyReport({
+  supabase,
+  range,
+  isoDate,
+  timeEntries,
+  completedByUser,
+  visiblePeople,
+  selectedMemberId,
+}: {
+  supabase: ServerSupabaseClient;
+  range: { endAt: string };
+  isoDate: string;
+  timeEntries: ProjectActivityTimeEntry[];
+  completedByUser: Map<string, Set<string>>;
+  visiblePeople: ProjectActivityPersonRef[];
+  selectedMemberId: string | null;
+}): Promise<HrDailyReport | null> {
+  const trackedTaskIds = [
+    ...new Set(timeEntries.map((entry) => entry.taskId)),
+  ];
+  const completedTaskIds = [...new Set([...completedByUser.values()].flatMap((set) => [...set]))];
+  const activityTaskIds = [...new Set([...trackedTaskIds, ...completedTaskIds])];
+
+  const [taskStateRows, overdueResult] = await Promise.all([
+    loadRowsByIds<HrTaskStateRow>(
+      activityTaskIds,
+      (ids) =>
+        supabase
+          .from("project_tasks")
+          .select(
+            "id, project_id, title, column_id, status, due_date, due_time, assignee_id",
+          )
+          .in("id", ids),
+      "HR tasks",
+    ),
+    supabase
+      .from("project_tasks")
+      .select(
+        "id, project_id, title, column_id, status, due_date, due_time, assignee_id",
+      )
+      .lt("due_date", isoDate)
+      .neq("status", "done")
+      .order("due_date", { ascending: true })
+      .limit(HR_OVERDUE_LIMIT),
+  ]);
+
+  if (isMissingRelation(overdueResult.error)) {
+    return null;
+  }
+  if (overdueResult.error) {
+    throw new Error(
+      `Failed to load overdue tasks: ${overdueResult.error.message}`,
+    );
+  }
+
+  const overdueRows = (overdueResult.data ?? []) as HrTaskStateRow[];
+  const allTaskIds = [
+    ...new Set([...activityTaskIds, ...overdueRows.map((row) => row.id)]),
+  ];
+  const taskStateById = new Map(
+    [...taskStateRows, ...overdueRows].map((row) => [row.id, row] as const),
+  );
+
+  const overdueAssignments: HrTaskMemberRow[] = [];
+  for (const idChunk of chunkValues(
+    overdueRows.map((row) => row.id),
+    100,
+  )) {
+    const { data, error } = await supabase
+      .from("project_task_members")
+      .select("task_id, user_id, department_id")
+      .in("task_id", idChunk)
+      .not("user_id", "is", null);
+    if (isMissingRelation(error)) {
+      return null;
+    }
+    if (error) {
+      throw new Error(
+        `Failed to load overdue assignments: ${error.message}`,
+      );
+    }
+    overdueAssignments.push(...((data ?? []) as HrTaskMemberRow[]));
+  }
+
+  // End-of-day state per task: the last status/column move before the day ends.
+  const endOfDayStatus = new Map<
+    string,
+    { status: string | null; columnId: string | null }
+  >();
+  for (const idChunk of chunkValues(allTaskIds, 100)) {
+    const { data, error } = await supabase
+      .from("project_task_events")
+      .select("task_id, to_status, to_column_id")
+      .in("task_id", idChunk)
+      .lt("occurred_at", range.endAt)
+      .not("to_status", "is", null)
+      .order("occurred_at", { ascending: false });
+    if (isMissingRelation(error)) {
+      return null;
+    }
+    if (error) {
+      throw new Error(`Failed to load task states: ${error.message}`);
+    }
+    for (const event of (data ?? []) as HrStatusEventRow[]) {
+      if (!event.task_id || endOfDayStatus.has(event.task_id)) continue;
+      endOfDayStatus.set(event.task_id, {
+        status: event.to_status,
+        columnId: event.to_column_id,
+      });
+    }
+  }
+
+  const columnIds = [
+    ...new Set(
+      [
+        ...allTaskIds.flatMap((id) => {
+          const state = endOfDayStatus.get(id);
+          const current = taskStateById.get(id);
+          return [state?.columnId ?? null, current?.column_id ?? null];
+        }),
+      ].filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const columnRows = await loadRowsByIds<ActivityColumnRow>(
+    columnIds,
+    (ids) => supabase.from("project_columns").select("id, name").in("id", ids),
+    "HR columns",
+  );
+  const columnNameById = new Map(
+    columnRows.map((column) => [column.id, column.name]),
+  );
+
+  const projectIds = [
+    ...new Set(
+      allTaskIds
+        .map((id) => taskStateById.get(id)?.project_id ?? null)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const projectRows = await loadRowsByIds<ActivityProjectRow>(
+    projectIds,
+    (ids) => supabase.from("projects").select("id, name, description").in("id", ids),
+    "HR projects",
+  );
+  const projectNameById = new Map(
+    projectRows.map((project) => [project.id, project.name]),
+  );
+
+  const taskInfo = new Map<string, HrTaskInfo>();
+  for (const taskId of allTaskIds) {
+    const row = taskStateById.get(taskId);
+    if (!row) continue;
+    const state = endOfDayStatus.get(taskId);
+    const status = toProjectTaskStatus(state?.status ?? row.status);
+    const columnId = state?.columnId ?? row.column_id;
+    taskInfo.set(taskId, {
+      title: row.title,
+      projectId: row.project_id,
+      projectName:
+        projectNameById.get(row.project_id) ?? "پروژه حذف‌شده",
+      columnName: columnNameById.get(columnId) ?? "—",
+      status,
+      dueDate: row.due_date,
+      dueTime: row.due_time,
+    });
+  }
+
+  const visibleIds = new Set(visiblePeople.map((person) => person.id));
+  const missedByUser = new Map<string, HrMissedDeadline[]>();
+  const missedKeys = new Set<string>();
+
+  const addMissed = (userId: string, taskId: string) => {
+    if (!visibleIds.has(userId)) return;
+    const key = `${userId}:${taskId}`;
+    if (missedKeys.has(key)) return;
+
+    const row = taskStateById.get(taskId);
+    if (!row || !row.due_date) return;
+
+    const info = taskInfo.get(row.id);
+    // Reconstructed state wins: a task completed on the report day is not
+    // "missed" for that day even if it is open again today.
+    if (info?.status === "done") return;
+
+    missedKeys.add(key);
+    const list = missedByUser.get(userId) ?? [];
+    list.push({
+      taskId: row.id,
+      title: row.title,
+      projectId: row.project_id,
+      projectName: info?.projectName ?? "پروژه حذف‌شده",
+      dueDate: row.due_date,
+      columnName: info?.columnName ?? "—",
+      daysLate: daysLateFrom(row.due_date, isoDate),
+    });
+    missedByUser.set(userId, list);
+  };
+
+  for (const assignment of overdueAssignments) {
+    if (assignment.user_id) {
+      addMissed(assignment.user_id, assignment.task_id);
+    }
+  }
+  // The legacy single-assignee column still owns direct tasks.
+  for (const row of overdueRows) {
+    if (row.assignee_id) {
+      addMissed(row.assignee_id, row.id);
+    }
+  }
+
+  return buildHrDailyReport({
+    isoDate,
+    timeEntries,
+    completedByUser,
+    taskInfo,
+    missedByUser,
+    visiblePeople,
+    selectedMemberId,
+  });
+}
+
 export async function getProjectActivityAnalytics(
   filters: ProjectActivityFilters,
 ): Promise<ProjectActivityAnalyticsData> {
@@ -1885,6 +2143,7 @@ export async function getProjectActivityAnalytics(
       selectedMemberId,
       events: [],
       timeEntries: [],
+      hr: null,
       summary: {
         eventCount: 0,
         commentCount: 0,
@@ -2115,6 +2374,34 @@ export async function getProjectActivityAnalytics(
       ),
   );
 
+  let hr: HrDailyReport | null = null;
+  if (safeFilters.period === "daily") {
+    const completedByUser = new Map<string, Set<string>>();
+    for (const event of events) {
+      if (
+        event.eventType !== "task_moved" ||
+        event.toStatus !== "done" ||
+        !event.actorId ||
+        !event.taskId
+      ) {
+        continue;
+      }
+      const set = completedByUser.get(event.actorId) ?? new Set<string>();
+      set.add(event.taskId);
+      completedByUser.set(event.actorId, set);
+    }
+
+    hr = await loadHrDailyReport({
+      supabase,
+      range,
+      isoDate: safeFilters.date,
+      timeEntries,
+      completedByUser,
+      visiblePeople,
+      selectedMemberId,
+    });
+  }
+
   return {
     available: true,
     eventsAvailable: eventResult.available,
@@ -2128,6 +2415,7 @@ export async function getProjectActivityAnalytics(
     selectedMemberId,
     events,
     timeEntries,
+    hr,
     summary: {
       eventCount: events.length,
       commentCount: events.filter((event) => event.eventType === "comment_added")

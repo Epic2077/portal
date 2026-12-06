@@ -447,6 +447,13 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   day list merged into one tab at `/[org]/admin` with an in-page switch
   (`?view=daily`); `/[org]/admin/daily` redirects there and the CSV export route
   stays at `…/daily/export`.
+- Daily analytics is an HR-ready work report: `loadHrDailyReport` +
+  `buildHrDailyReport` produce, per person, the time spent per project and per
+  task, the task's column/state at the end of that day (reconstructed from
+  `project_task_events`), and the deadlines that passed while the task is still
+  open («انجام نشد» + days late). The raw activity feed (creation, deletion,
+  assignment changes) is hidden in the daily view and its print sheet;
+  weekly/monthly keep it.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups
