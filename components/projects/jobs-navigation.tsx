@@ -20,7 +20,7 @@ export function JobsNavigation({
     {
       id: "analytics" as const,
       label: "تحلیل کارها",
-      href: `/${orgSlug}/tasks?view=analytics`,
+      href: `/${orgSlug}/analytics`,
       icon: BarChart3Icon,
     },
   ];

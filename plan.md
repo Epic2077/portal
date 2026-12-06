@@ -428,7 +428,7 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   database-backed collaboration features.
 - `20261203200000_project_activity_analytics.sql` adds project/task description
   snapshots, efficient recent-comment previews and per-user unread activity
-  tracking. `/[org]/tasks?view=analytics` provides daily, Saturday–Friday
+  tracking. `/[org]/analytics` provides daily, Saturday–Friday
   weekly and monthly reports, scoped to self/team/all through `projects.view`.
   Tracked intervals are clipped to the selected Tehran-time period; the
   print-only `/[org]/tasks/analytics/print` route uses the browser's print
@@ -441,6 +441,12 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   and a `member` filter; `lib/projects/analytics.ts` groups the flat event/time
   feed into `ProjectActivityPerson` worklogs (completed tasks, per-task tracked
   seconds, intervals, totals) used by both the screen view and the print sheet.
+- Navigation cleanup: analytics is now a first-class tab at `/[org]/analytics`
+  (sidebar «تحلیل و روزنگار کارها» in گزارش‌ها) and the old
+  `/[org]/tasks?view=analytics` URLs redirect to it. The lunch report and the
+  day list merged into one tab at `/[org]/admin` with an in-page switch
+  (`?view=daily`); `/[org]/admin/daily` redirects there and the CSV export route
+  stays at `…/daily/export`.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

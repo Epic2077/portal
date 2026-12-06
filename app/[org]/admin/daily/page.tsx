@@ -1,37 +1,29 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-import DailyView from "@/components/admin/daily/DailyView";
+import { orgBasePath } from "@/lib/auth/org-path";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * `searchParams` is a request-time value, so it stays inside the Suspense
- * boundary: the page shell can prerender and DailyView suspends on the URL.
+ * The day list now lives on the lunch tab (`/admin?view=daily`); this keeps
+ * old bookmarks working.
  */
-export default function DailyLunchPage({
+export default async function LegacyDailyLunchPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  return (
-    <Suspense fallback={<DailySkeleton />}>
-      <DailyView searchParams={searchParams} />
-    </Suspense>
-  );
-}
+  await connection();
 
-function DailySkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
-    </div>
-  );
+  const [params, base] = await Promise.all([searchParams, orgBasePath()]);
+  const search = new URLSearchParams({ view: "daily" });
+
+  for (const [key, value] of Object.entries(params)) {
+    if (key === "view") continue;
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) search.set(key, first);
+  }
+
+  redirect(`${base}/admin?${search.toString()}`);
 }

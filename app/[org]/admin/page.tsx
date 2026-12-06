@@ -2,23 +2,28 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import {
+  BarChart3Icon,
   CalendarDaysIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ListChecksIcon,
   TrendingUpIcon,
   UsersIcon,
   WalletIcon,
 } from "lucide-react";
 
+import DailyView from "@/components/admin/daily/DailyView";
 import {
   formatToman,
   getPersianMonthYearTitle,
   getTodayPersianParts,
   shiftPersianMonth,
 } from "@/components/shared/persian-calendar";
+import { getMyAccess } from "@/lib/auth/permissions";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { orgBasePath } from "@/lib/auth/org-path";
 import { getLunchReport } from "@/lib/data/admin-report";
+import { cn } from "@/lib/utils";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,15 +41,127 @@ function parseYear(value: string | string[] | undefined) {
   return Number(value);
 }
 
-export default function AdminReportPage({
+/**
+ * One lunch tab: the monthly report and the day list (reserve/cancel for
+ * others + guests) share this page, switched with `?view=daily`.
+ */
+export default function AdminLunchPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
   return (
     <Suspense fallback={<ReportSkeleton />}>
-      <ReportView searchParams={searchParams} />
+      <LunchRoute searchParams={searchParams} />
     </Suspense>
+  );
+}
+
+async function LunchRoute({ searchParams }: { searchParams: SearchParams }) {
+  await connection();
+
+  const [params, base, access] = await Promise.all([
+    searchParams,
+    orgBasePath(),
+    getMyAccess(),
+  ]);
+
+  const canReport = access.hasAccess("reports.lunch");
+  const canDaily =
+    access.hasAccess("reports.lunch") || access.hasAccess("lunch.manage");
+  const requested = params.view === "daily" ? "daily" : "report";
+  const active: "report" | "daily" =
+    requested === "daily" && canDaily
+      ? "daily"
+      : canReport
+        ? "report"
+        : "daily";
+
+  return (
+    <div className="space-y-5">
+      <LunchTabs
+        base={base}
+        active={active}
+        showReport={canReport}
+        showDaily={canDaily}
+      />
+      {active === "daily" ? (
+        <Suspense fallback={<DailySkeleton />}>
+          <DailyView searchParams={searchParams} />
+        </Suspense>
+      ) : (
+        <ReportView searchParams={searchParams} />
+      )}
+    </div>
+  );
+}
+
+function LunchTabs({
+  base,
+  active,
+  showReport,
+  showDaily,
+}: {
+  base: string;
+  active: "report" | "daily";
+  showReport: boolean;
+  showDaily: boolean;
+}) {
+  const tabs = [
+    ...(showReport
+      ? [
+          {
+            id: "report" as const,
+            label: "گزارش ماهانه",
+            href: `${base}/admin`,
+            icon: BarChart3Icon,
+          },
+        ]
+      : []),
+    ...(showDaily
+      ? [
+          {
+            id: "daily" as const,
+            label: "لیست روز و رزرو",
+            href: `${base}/admin?view=daily`,
+            icon: ListChecksIcon,
+          },
+        ]
+      : []),
+  ];
+
+  if (tabs.length < 2) {
+    return null;
+  }
+
+  return (
+    <nav
+      role="tablist"
+      aria-label="ناهار"
+      className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-muted/30 p-1"
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const selected = active === tab.id;
+        return (
+          <Link
+            key={tab.id}
+            href={tab.href}
+            role="tab"
+            aria-selected={selected}
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-medium transition-colors",
+              selected
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Icon className="size-3.5" />
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -75,7 +192,7 @@ async function ReportView({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-lg font-bold tracking-tight">گزارش ناهار</h1>
+          <h1 className="text-lg font-bold tracking-tight">گزارش ماهانه ناهار</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             تعداد رزروها، مشارکت کارکنان و هزینه ماهانه سرویس غذا.
             {report.scope !== "all" ? " (فقط اطلاعات تیم شما)" : ""}
@@ -300,6 +417,22 @@ function ReportSkeleton() {
         <div className="h-24 animate-pulse rounded-xl bg-muted" />
       </div>
       <div className="h-72 animate-pulse rounded-xl bg-muted" />
+    </div>
+  );
+}
+
+function DailySkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden="true">
+      <div className="h-12 animate-pulse rounded-lg bg-muted" />
+      <div className="h-8 w-2/3 animate-pulse rounded-lg bg-muted" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+        <div className="h-20 animate-pulse rounded-xl bg-muted" />
+      </div>
+      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

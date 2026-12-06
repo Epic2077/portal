@@ -180,19 +180,22 @@ function buildNav(
   const lunchScope: Scope = scopes["reports.lunch"];
   const servicesScope: Scope = scopes["reports.services"];
 
-  if (lunchScope !== "none") {
+  if (scopes["projects.view"] !== "none") {
     reportItems.push({
-      title: "گزارش ناهار",
+      title: "تحلیل و روزنگار کارها",
       isActive: false,
-      slug: "admin-report",
-      url: orgPath("/admin"),
-      tag: SCOPE_TAGS[lunchScope],
+      slug: "analytics",
+      url: orgPath("/analytics"),
+      tag: SCOPE_TAGS[scopes["projects.view"]],
     });
+  }
+  if (lunchScope !== "none") {
+    // One lunch tab: the monthly report and the day list live on the same page.
     reportItems.push({
-      title: "لیست روز ناهار",
+      title: "ناهار — گزارش و لیست روز",
       isActive: false,
-      slug: "admin-daily",
-      url: orgPath("/admin/daily"),
+      slug: "admin-lunch",
+      url: orgPath("/admin"),
       tag: SCOPE_TAGS[lunchScope],
     });
   }

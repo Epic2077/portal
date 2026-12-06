@@ -1,13 +1,9 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { JobsAnalyticsView } from "@/components/projects/jobs-analytics-view";
 import { MyTasksView } from "@/components/projects/my-tasks-view";
-import {
-  getMyTasks,
-  getProjectActivityAnalytics,
-} from "@/lib/data/projects";
-import { normalizeProjectActivityFilters } from "@/lib/projects/analytics";
+import { getMyTasks } from "@/lib/data/projects";
 import {
   isProjectPriority,
   type MyTasksFilters,
@@ -80,15 +76,14 @@ async function MyTasksRoute({
   await connection();
   const [{ org }, raw] = await Promise.all([params, searchParams]);
   if (one(raw.view) === "analytics") {
-    const data = await getProjectActivityAnalytics(
-      normalizeProjectActivityFilters({
-        period: raw.period,
-        date: raw.date,
-        scope: raw.scope,
-        member: raw.member,
-      }),
-    );
-    return <JobsAnalyticsView data={data} orgSlug={org} />;
+    // Analytics moved to its own first-class tab; keep old links working.
+    const search = new URLSearchParams();
+    for (const key of ["period", "date", "scope", "member"] as const) {
+      const value = one(raw[key]);
+      if (value) search.set(key, value);
+    }
+    const query = search.toString();
+    redirect(`/${org}/analytics${query ? `?${query}` : ""}`);
   }
 
   const data = await getMyTasks(parseFilters(raw));

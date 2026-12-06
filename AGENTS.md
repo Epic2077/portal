@@ -94,14 +94,17 @@ app/
                              [id]/tasks/[taskId] collaboration page/dialog
   [org]/@modal/              intercepted task-detail dialog; direct route remains
                              the full-page fallback
-  [org]/tasks/               cross-project «کارهای من» + ?view=analytics
+  [org]/tasks/               cross-project «کارهای من» (the old ?view=analytics
+                             links redirect to /analytics)
+  [org]/analytics/           first-class «تحلیل و روزنگار کارها» report tab
   (print)/[org]/forms/[id]/print/  A4 print/PDF route without the org shell
   (print)/[org]/tasks/analytics/print/  A4 activity report print/PDF
   [org]/admin/               capability-gated area (layout redirects if none)
-    page.tsx                 lunch report (reports.lunch)
+    page.tsx                 lunch tab: monthly report + ?view=daily day list
+                             (reports.lunch; guests stay lunch.manage)
     menu/                    weekly menu, overrides, price/window (menu.manage)
     services/                service report + catalogue CRUD (services.manage)
-    daily/                   day list + reserve for others (lunch.manage), /export
+    daily/                   legacy route → /admin?view=daily; /export CSV
     team/                    team activity feed (team.activity)
     users/                   account CRUD (users.view / users.manage), /export
     forms/                   all requests + custom templates (forms.manage)
@@ -152,12 +155,11 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | مدیریت فرم‌ها               | `/[org]/admin/forms`                         | `forms.manage`                                            | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`               |
 | پروژه‌ها                    | `/[org]/projects`, `/new`, `/[id]`           | `projects.view` (self/team/all)                           | `lib/data/projects.ts` → `lib/projects/actions.ts`                     |
 | کارهای من                   | `/[org]/tasks`                               | `projects.view`                                           | `lib/data/projects.ts`                                                 |
-| تحلیل کارها + روزنگار      | `/[org]/tasks?view=analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts` → `lib/projects/analytics.ts` (per-person grouping) |
+| تحلیل کارها + روزنگار      | `/[org]/analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts` → `lib/projects/analytics.ts` (per-person grouping) |
 | مدیریت همه پروژه‌ها          | same project pages                           | `projects.manage` (`all`)                                 | RPCs `update_project`, `set_project_archived`, member RPCs             |
 | برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
 | همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
-| گزارش ناهار                 | `/[org]/admin`                              | `reports.lunch`                                           | `lib/data/admin-report.ts`                                             |
-| لیست روز + رزرو برای دیگران | `/[org]/admin/daily`, `…/export`            | `lunch.manage`                                            | `lib/data/admin-daily.ts` → `app/[org]/admin/daily/actions.ts`         |
+| گزارش و لیست روز ناهار     | `/[org]/admin` (`?view=daily`), `…/daily/export` | `reports.lunch` (+ `lunch.manage` for guests)        | `lib/data/admin-report.ts`, `lib/data/admin-daily.ts` → `app/[org]/admin/daily/actions.ts` |
 | منو و تنظیمات ناهار         | `/[org]/admin/menu`                         | `menu.manage`                                             | `lib/data/admin-menu.ts` → page actions                                |
 | گزارش و مدیریت سرویس‌ها     | `/[org]/admin/services`                     | `reports.services` / `services.manage`                    | `lib/data/admin-services.ts` → page actions                            |
 | فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
@@ -366,7 +368,8 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   opened. `/[org]/tasks` shows unread mention notifications.
   Apply `20261203190000_project_collaboration.sql` after
   `20261203170000_project_workflow_analytics.sql` to enable collaboration.
-  The «تحلیل کارها» tab at `/[org]/tasks?view=analytics` reports daily, weekly
+  The «تحلیل کارها» tab at `/[org]/analytics` (first-class sidebar entry; the
+  old `/[org]/tasks?view=analytics` URLs redirect there) reports daily, weekly
   (Saturday–Friday) and monthly events and tracked time in Tehran time. Its
   «روزنگار اعضا» section groups the feed into one automatic worklog per person:
   completed tasks (from `task_moved → done` events) with the minutes tracked on

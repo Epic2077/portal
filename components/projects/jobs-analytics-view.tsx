@@ -244,7 +244,7 @@ export function JobsAnalyticsView({
   data: ProjectActivityAnalyticsData;
   orgSlug: string;
 }) {
-  const path = `/${orgSlug}/tasks`;
+  const path = `/${orgSlug}/analytics`;
   const reportHref = createReportHref(orgSlug, data);
   const people = groupProjectActivityByPerson({
     events: data.events,

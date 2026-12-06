@@ -694,7 +694,7 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
   at `/[org]/projects/[id]/tasks/[taskId]` with comments, attachments and
   activity tabs; in-app links open it as a dialog while direct URLs retain the
   full-page fallback. Cards show expandable comment previews and a per-user
-  unread activity marker. The «تحلیل کارها» tab at `/[org]/tasks?view=analytics`
+  unread activity marker. The «تحلیل کارها» tab at `/[org]/analytics`
   provides daily, weekly and monthly activity, scoped to self/team/all, with
   Tehran-time timer overlaps and browser print-to-PDF reports. The analytics
   migration records project/task description snapshots, comment previews and
@@ -1095,3 +1095,4 @@ Rules:
 | 2026-11-26 | Added department modules: social media (G), filming & photoshoots (H), internal company work (I), sales (J) plus cross-module enablers (K), new capabilities/toggles and Phases 16–20 — افزودن ماژول‌های سوشال مدیا، فیلم‌برداری و عکاسی، کارهای داخلی و فروش                                                                                |
 | 2026-11-30 | Added §2 multi-organization foundation and Phase 0 (organizations, memberships, invite links, org-aware RLS, «کوروش پارس» backfill), org capabilities, chat/messenger toggles and features (L, M), Phases 21–22, and §7 in-app chat vs. Telegram/WhatsApp strategy — افزودن پایه چند سازمانی، لینک دعوت، گفت‌وگوی داخلی و اتصال پیام‌رسان‌ها |
 | 2026-12-05 | «تحلیل کارها» now builds an automatic per-person daily worklog from completed task events and tracked time, with a person filter, manager scopes and the same breakdown in the print/PDF report — روزنگار خودکار هر نفر از کارهای انجام‌شده و زمان ثبت‌شده، با فیلتر فرد و دسترسی مدیران |
+| 2026-12-06 | Analytics moved to a first-class `/{org}/analytics` tab in the reports sidebar, and the lunch report + day list merged into a single lunch tab (`/{org}/admin`, `?view=daily`) — انتقال تحلیل به تب مستقل و ادغام گزارش ناهار با لیست روز در یک تب |

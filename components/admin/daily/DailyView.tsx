@@ -75,7 +75,7 @@ export default async function DailyView({
           return (
             <Link
               key={option.isoDate}
-              href={`${base}/admin/daily?d=${option.isoDate}`}
+              href={`${base}/admin?view=daily&d=${option.isoDate}`}
               className={cn(
                 "rounded-lg border px-2.5 py-1.5 text-[11px] transition",
                 active

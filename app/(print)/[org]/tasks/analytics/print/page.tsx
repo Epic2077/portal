@@ -56,7 +56,7 @@ export default async function JobsAnalyticsPrintPage({
     <div>
       <div className="print-toolbar">
         <Link
-          href={`/${slug}/tasks?view=analytics&${query.toString()}`}
+          href={`/${slug}/analytics?${query.toString()}`}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
           <ArrowRightIcon className="size-3.5" />
