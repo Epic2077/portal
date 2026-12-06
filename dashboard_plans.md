@@ -691,8 +691,10 @@ the real files follow the `YYYYMMDDHHMMSS_name.sql` convention.
 - **Deliverables:** `20261203190000_project_collaboration.sql` (task comments, validated
   project-member mentions, unread in-app notifications, private task
   attachments and activity events); signed uploads/downloads; task detail page
-  at `/[org]/projects/[id]/tasks/[taskId]` with comments, attachments and
-  activity tabs; in-app links open it as a dialog while direct URLs retain the
+  at `/[org]/projects/[id]/tasks/[taskId]` as a Jira-style single conversation
+  stream (comments, attachment cards and the activity report inline, pinned
+  composer with attachments and mentions, details sidebar) instead of tabs;
+  in-app links open it as a dialog while direct URLs retain the
   full-page fallback. Cards show expandable comment previews and a per-user
   unread activity marker. The «تحلیل کارها» tab at `/[org]/analytics`
   provides daily, weekly and monthly activity, scoped to self/team/all, with
@@ -1101,3 +1103,4 @@ Rules:
 | 2026-12-06 | Org settings now hold real settings: the `/{org}` landing page (board vs employee tabs) and a creator-only two-step soft delete («منطقه خطر» → typed slug + acknowledgement) that archives the org so it disappears for everyone while the data stays in the database — تنظیم صفحه ورود سازمان و حذف نرم دو مرحله‌ای فقط توسط سازنده سازمان |
 | 2026-12-06 | Invite links can now create the account: signed-out visitors to `/join/[token]` get a self-signup form (name, username, email, password) that provisions the account, signs them in and joins the org — ساخت حساب کاربری از لینک دعوت برای افرادی که هنوز حساب ندارند |
 | 2026-12-06 | Onboarding moved into org creation (`/orgs/new`: company → features → brand → create → teams/invites), staff codes are generated automatically on every account creation and invite signup, and accounts/members/invites/roles merged into one «کاربران و دسترسی» admin tab — راه‌اندازی هم‌زمان با ساخت سازمان، کد پرسنلی خودکار و ادغام مدیریت کاربران، اعضا و دسترسی‌ها |
+| 2026-12-06 | Task collaboration became a Jira-style single stream: comments, attachment cards (inline image preview, signed download) and the activity report share one conversation with a pinned composer (attachments + mentions) and a details sidebar instead of tabs — بازطراحی صفحه کار به سبک جیرا با جریان یکپارچه گفتگو، پیوست و رویدادها |

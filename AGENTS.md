@@ -429,8 +429,12 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   `20261203180000_project_timer_summary.sql`.
   Task collaboration lives at `/[org]/projects/[id]/tasks/[taskId]`:
   comments can notify selected project members, private attachments use
-  signed uploads and downloads, and the activity tab combines task, comment
-  and attachment events. In-app board links open this route in a dialog; a
+  signed uploads and downloads. The view is **Jira-style with no tabs**: one
+  chronological conversation stream mixes comments, attachment cards (inline
+  image preview, signed download, delete) and the task/comment/attachment
+  activity report, with a pinned composer (text + attached files + mention
+  picker, Ctrl+Enter) and a details sidebar (status, priority, column, due
+  date, creator, project link). In-app board links open this route in a dialog;
   direct URL remains a full-page fallback. Task cards show expandable recent
   comments and unread activity badges, cleared when the task or comments are
   opened. `/[org]/tasks` shows unread mention notifications.

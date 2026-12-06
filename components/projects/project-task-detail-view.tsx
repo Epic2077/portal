@@ -2,18 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIcon,
+  ArrowRightLeftIcon,
   ArrowUpRightIcon,
   AtSignIcon,
+  CalendarClockIcon,
   CalendarDaysIcon,
+  DownloadIcon,
   FileTextIcon,
+  FlagIcon,
+  Loader2Icon,
   MessageSquareTextIcon,
   PaperclipIcon,
   SendIcon,
+  TimerIcon,
   Trash2Icon,
-  UploadIcon,
+  UsersIcon,
+  XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -39,12 +46,11 @@ import {
   PROJECT_TASK_ATTACHMENT_MIME_TYPES,
   PROJECT_TASK_STATUS_LABELS,
   type ProjectTaskActivityItem,
+  type ProjectTaskAttachment,
   type ProjectTaskCollaborationData,
 } from "@/lib/projects/types";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
-
-type CollaborationTab = "comments" | "attachments" | "activity";
+import { cn, getInitials } from "@/lib/utils";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
@@ -54,7 +60,7 @@ const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
 
 const EVENT_LABELS: Record<string, string> = {
   task_created: "کار را ایجاد کرد",
-  task_backfilled: "کار به سامانه افزوده شد",
+  task_backfilled: "کار را به سامانه افزود",
   task_deleted: "کار را حذف کرد",
   task_updated: "جزئیات کار را ویرایش کرد",
   priority_changed: "اولویت کار را تغییر داد",
@@ -64,10 +70,29 @@ const EVENT_LABELS: Record<string, string> = {
   deadline_changed: "مهلت کار را تغییر داد",
   timer_started: "زمان‌سنج کار را شروع کرد",
   timer_stopped: "زمان‌سنج کار را متوقف کرد",
-  attachment_added: "پیوست افزود",
-  attachment_removed: "پیوست را حذف کرد",
+  attachment_removed: "یک پیوست را حذف کرد",
   comment_added: "نظر ثبت کرد",
 };
+
+const EVENT_ICONS: Record<
+  string,
+  React.ComponentType<{ className?: string }>
+> = {
+  task_created: ActivityIcon,
+  task_backfilled: ActivityIcon,
+  task_moved: ArrowRightLeftIcon,
+  priority_changed: FlagIcon,
+  assignee_changed: UsersIcon,
+  assignee_added: UsersIcon,
+  assignee_removed: UsersIcon,
+  deadline_changed: CalendarClockIcon,
+  timer_started: TimerIcon,
+  timer_stopped: TimerIcon,
+};
+
+/** Comments and attachments are rendered as their own cards, so the matching
+ * activity rows would only repeat them. */
+const REDUNDANT_EVENTS = new Set(["comment_added", "attachment_added"]);
 
 function activityDescription(event: ProjectTaskActivityItem): string {
   if (event.eventType === "task_moved") {
@@ -94,6 +119,16 @@ function formatFileSize(sizeBytes: number): string {
   })} مگابایت`;
 }
 
+type FeedItem =
+  | { kind: "comment"; id: string; at: string; index: number }
+  | { kind: "attachment"; id: string; at: string; index: number }
+  | { kind: "event"; id: string; at: string; index: number };
+
+/**
+ * Jira-style task view: one conversation stream that mixes comments,
+ * attachments and the activity report, with the details collapsed into a
+ * sidebar and the composer pinned under the conversation.
+ */
 export function ProjectTaskDetailView({
   data,
   orgSlug,
@@ -103,11 +138,12 @@ export function ProjectTaskDetailView({
   orgSlug: string;
   presentation?: "page" | "dialog";
 }) {
-  const [activeTab, setActiveTab] = useState<CollaborationTab>("comments");
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const feedContainer = useRef<HTMLDivElement>(null);
   const markedReadForTask = useRef<string | null>(null);
   const router = useRouter();
 
@@ -142,106 +178,196 @@ export function ProjectTaskDetailView({
     };
   }, [data.activityReadAvailable, data.task.id, router]);
 
-  async function uploadAttachments() {
-    if (selectedFiles.length === 0) {
-      setUploadError("ابتدا یک یا چند فایل انتخاب کنید.");
-      return;
-    }
-    if (data.attachments.length + selectedFiles.length > MAX_PROJECT_TASK_ATTACHMENTS) {
-      setUploadError(
-        `برای هر کار حداکثر ${MAX_PROJECT_TASK_ATTACHMENTS} پیوست می‌توانید ثبت کنید.`,
-      );
-      return;
-    }
+  const feed = useMemo<FeedItem[]>(() => {
+    const items: FeedItem[] = [];
 
+    data.comments.forEach((comment, index) => {
+      items.push({
+        kind: "comment",
+        id: `comment-${comment.id}`,
+        at: comment.createdAt,
+        index,
+      });
+    });
+
+    data.attachments.forEach((attachment, index) => {
+      items.push({
+        kind: "attachment",
+        id: `attachment-${attachment.id}`,
+        at: attachment.createdAt,
+        index,
+      });
+    });
+
+    data.activity.forEach((event, index) => {
+      if (REDUNDANT_EVENTS.has(event.eventType)) {
+        return;
+      }
+      items.push({
+        kind: "event",
+        id: `event-${event.id}`,
+        at: event.occurredAt,
+        index,
+      });
+    });
+
+    return items.sort(
+      (left, right) =>
+        new Date(left.at).getTime() - new Date(right.at).getTime(),
+    );
+  }, [data.activity, data.attachments, data.comments]);
+
+  // Chat-like: the newest entry is the one you want to see when the task opens.
+  useEffect(() => {
+    const node = feedContainer.current;
+    if (node) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, [data.task.id, feed.length]);
+
+  function stageFiles(files: File[]) {
+    if (files.length === 0) return;
+
+    const room = MAX_PROJECT_TASK_ATTACHMENTS - data.attachments.length;
     const supportedTypes = new Set<string>(PROJECT_TASK_ATTACHMENT_MIME_TYPES);
-    const invalidFile = selectedFiles.find(
-      (file) =>
+    const accepted: File[] = [];
+    let message: string | null = null;
+
+    for (const file of files) {
+      if (stagedFiles.length + accepted.length >= room) {
+        message = `برای هر کار حداکثر ${MAX_PROJECT_TASK_ATTACHMENTS} پیوست می‌توانید ثبت کنید.`;
+        break;
+      }
+      if (
         !supportedTypes.has(file.type) ||
         file.size <= 0 ||
-        file.size > MAX_PROJECT_TASK_ATTACHMENT_BYTES,
-    );
-    if (invalidFile) {
-      setUploadError(
-        `نوع یا حجم فایل «${invalidFile.name}» پشتیبانی نمی‌شود. سقف حجم هر فایل ۵ مگابایت است.`,
-      );
+        file.size > MAX_PROJECT_TASK_ATTACHMENT_BYTES
+      ) {
+        message = `نوع یا حجم فایل «${file.name}» پشتیبانی نمی‌شود. سقف هر فایل ۵ مگابایت است.`;
+        continue;
+      }
+      accepted.push(file);
+    }
+
+    if (accepted.length > 0) {
+      setStagedFiles((current) => [...current, ...accepted]);
+    }
+    setError(message);
+  }
+
+  async function uploadStagedFiles(): Promise<number> {
+    if (stagedFiles.length === 0) return 0;
+
+    const supabase = createBrowserClient();
+    let uploaded = 0;
+
+    for (const file of stagedFiles) {
+      const target = await createProjectTaskAttachmentUploadTarget({
+        taskId: data.task.id,
+        name: file.name,
+        mime: file.type,
+        size: file.size,
+      });
+      if ("error" in target) {
+        throw new Error(target.error);
+      }
+
+      const { error: uploadError } = await supabase.storage
+        .from(PROJECT_TASK_ATTACHMENT_BUCKET)
+        .uploadToSignedUrl(target.path, target.token, file, {
+          contentType: file.type,
+        });
+      if (uploadError) {
+        throw new Error(`بارگذاری «${file.name}» انجام نشد.`);
+      }
+
+      const result = await registerProjectTaskAttachment({
+        taskId: data.task.id,
+        name: file.name,
+        mime: file.type,
+        size: file.size,
+        path: target.path,
+      });
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+      uploaded += 1;
+    }
+
+    return uploaded;
+  }
+
+  async function submitUpdate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const body = String(formData.get("body") ?? "").trim();
+
+    if (!body && stagedFiles.length === 0) {
+      setError("متن پیام را بنویسید یا یک فایل پیوست کنید.");
       return;
     }
 
-    setUploading(true);
-    setUploadError(null);
-    const supabase = createBrowserClient();
-    let uploadedCount = 0;
+    setPending(true);
+    setError(null);
 
     try {
-      for (const file of selectedFiles) {
-        const target = await createProjectTaskAttachmentUploadTarget({
-          taskId: data.task.id,
-          name: file.name,
-          mime: file.type,
-          size: file.size,
-        });
-        if ("error" in target) {
-          throw new Error(target.error);
-        }
-
-        const { error: uploadErrorResult } = await supabase.storage
-          .from(PROJECT_TASK_ATTACHMENT_BUCKET)
-          .uploadToSignedUrl(target.path, target.token, file, {
-            contentType: file.type,
-          });
-        if (uploadErrorResult) {
-          throw new Error(`بارگذاری «${file.name}» انجام نشد.`);
-        }
-
-        const result = await registerProjectTaskAttachment({
-          taskId: data.task.id,
-          name: file.name,
-          mime: file.type,
-          size: file.size,
-          path: target.path,
-        });
+      if (body) {
+        const result = await addProjectTaskComment(undefined, formData);
         if (result?.error) {
-          throw new Error(result.error);
+          setError(result.error);
+          return;
         }
-        uploadedCount += 1;
       }
 
-      setSelectedFiles([]);
-      if (fileInput.current) fileInput.current.value = "";
-      toast.success("پیوست‌ها با موفقیت اضافه شدند.");
-      router.refresh();
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "بارگذاری پیوست ممکن نشد.";
-      if (uploadedCount > 0) {
-        setSelectedFiles([]);
-        if (fileInput.current) fileInput.current.value = "";
-        router.refresh();
+      let uploaded = 0;
+      try {
+        uploaded = await uploadStagedFiles();
+      } catch (uploadFailure) {
+        const message =
+          uploadFailure instanceof Error
+            ? uploadFailure.message
+            : "بارگذاری پیوست ممکن نشد.";
+        setError(uploaded > 0 ? `${message} ${uploaded} فایل ثبت شد.` : message);
+        if (uploaded > 0) {
+          setStagedFiles((current) => current.slice(uploaded));
+          router.refresh();
+        }
+        return;
       }
-      const errorMessage =
-        uploadedCount > 0
-          ? `${message} ${uploadedCount} فایل پیش از خطا با موفقیت اضافه شد.`
-          : message;
-      setUploadError(errorMessage);
-      toast.error(errorMessage);
+
+      form.reset();
+      setStagedFiles([]);
+      if (fileInput.current) fileInput.current.value = "";
+      toast.success(
+        body && uploaded > 0
+          ? "پیام و پیوست‌ها ثبت شدند."
+          : uploaded > 0
+            ? "پیوست‌ها ثبت شدند."
+            : "پیام شما ثبت شد.",
+      );
+      router.refresh();
+    } catch (failure) {
+      console.error("submitUpdate failed", failure);
+      setError("ثبت پیام ممکن نشد. دوباره تلاش کنید.");
     } finally {
-      setUploading(false);
+      setPending(false);
     }
   }
 
   const taskUrl = `/${orgSlug}/projects/${data.project.id}`;
+  const isDialog = presentation === "dialog";
 
   return (
     <div
       className={cn(
         "space-y-4",
-        presentation === "dialog"
-          ? "p-4 pt-12 sm:p-6 sm:pt-12"
-          : "mx-auto max-w-5xl",
+        isDialog ? "p-4 pt-12 sm:p-6 sm:pt-12" : "mx-auto max-w-6xl",
       )}
     >
-      {presentation === "page" ? (
+      {!isDialog ? (
         <nav className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
           <Link
             href={`/${orgSlug}/projects`}
@@ -263,9 +389,10 @@ export function ProjectTaskDetailView({
         </nav>
       ) : null}
 
-      <header className="rounded-2xl border bg-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        {/* conversation ------------------------------------------------------ */}
+        <div className="min-w-0 space-y-3">
+          <header className="rounded-2xl border bg-card p-4">
             <div className="flex flex-wrap items-center gap-2">
               <TaskStatusBadge status={data.task.status} />
               <PriorityBadge priority={data.task.priority} />
@@ -276,165 +403,175 @@ export function ProjectTaskDetailView({
             <h1 className="mt-2 text-lg font-bold tracking-tight sm:text-xl">
               {data.task.title}
             </h1>
-            <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-muted-foreground">
-              {data.task.description || "برای این کار توضیحی ثبت نشده است."}
+            {data.task.description ? (
+              <p className="mt-2 whitespace-pre-wrap text-[11px] leading-6 text-muted-foreground">
+                {data.task.description}
+              </p>
+            ) : null}
+            {!isDialog ? (
+              <Link
+                href={taskUrl}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "mt-3 h-8",
+                )}
+              >
+                بازگشت به تخته
+                <ArrowUpRightIcon className="size-3.5" />
+              </Link>
+            ) : null}
+          </header>
+
+          {!data.collaborationAvailable ? (
+            <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
+              گفتگو و پیوست‌ها پس از اعمال مهاجرت{" "}
+              <code>20261203190000_project_collaboration.sql</code> فعال می‌شوند.
             </p>
-          </div>
-          {presentation === "page" ? (
-            <Link
-              href={taskUrl}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "h-8",
-              )}
-            >
-              بازگشت به تخته
-              <ArrowUpRightIcon className="size-3.5" />
-            </Link>
           ) : null}
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[10px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <CalendarDaysIcon className="size-3" />
-            {data.task.dueDate ? (
-              <>
-                مهلت:
-                <TaskDeadlineBadge
-                  dueDate={data.task.dueDate}
-                  dueTime={data.task.dueTime}
-                  todayIso={data.todayIso}
-                />
-              </>
-            ) : (
-              "بدون مهلت"
-            )}
-          </span>
-          <span>ثبت‌کننده: {data.task.createdByName}</span>
-          <span>
-            ایجاد: {dateFormatter.format(new Date(data.task.createdAt))}
-          </span>
-        </div>
-      </header>
+          {!data.activityAvailable ? (
+            <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
+              تاریخچه تغییرات پس از اعمال مهاجرت{" "}
+              <code>20261203170000_project_workflow_analytics.sql</code> فعال
+              می‌شود.
+            </p>
+          ) : null}
 
-      {!data.collaborationAvailable ? (
-        <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
-          گفتگو و پیوست‌ها پس از اعمال مهاجرت{" "}
-          <code>20261203190000_project_collaboration.sql</code> فعال می‌شوند.
-        </p>
-      ) : null}
-      {!data.activityAvailable ? (
-        <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
-          تاریخچه تغییرات پس از اعمال مهاجرت{" "}
-          <code>20261203170000_project_workflow_analytics.sql</code> فعال می‌شود.
-        </p>
-      ) : null}
+          <section className="flex max-h-[70vh] flex-col overflow-hidden rounded-2xl border bg-card">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+              <h2 className="flex items-center gap-1.5 text-xs font-semibold">
+                <MessageSquareTextIcon className="size-3.5 text-primary" />
+                گفتگو و رویدادها
+              </h2>
+              <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground">
+                <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">
+                  {data.comments.length} پیام
+                </span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">
+                  {data.attachments.length} پیوست
+                </span>
+              </div>
+            </header>
 
-      <section className="overflow-hidden rounded-2xl border bg-card">
-        <div
-          role="tablist"
-          aria-label="بخش‌های کار"
-          className="flex overflow-x-auto border-b px-2 pt-2"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="task-comments-tab"
-            aria-selected={activeTab === "comments"}
-            aria-controls="task-comments-panel"
-            onClick={() => setActiveTab("comments")}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[10px] transition-colors",
-              activeTab === "comments"
-                ? "border-primary font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <MessageSquareTextIcon className="size-3.5" />
-            گفتگو و به‌روزرسانی
-            <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">
-              {data.comments.length}
-            </span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="task-attachments-tab"
-            aria-selected={activeTab === "attachments"}
-            aria-controls="task-attachments-panel"
-            onClick={() => setActiveTab("attachments")}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[10px] transition-colors",
-              activeTab === "attachments"
-                ? "border-primary font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <PaperclipIcon className="size-3.5" />
-            پیوست‌ها
-            <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">
-              {data.attachments.length}
-            </span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="task-activity-tab"
-            aria-selected={activeTab === "activity"}
-            aria-controls="task-activity-panel"
-            onClick={() => setActiveTab("activity")}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[10px] transition-colors",
-              activeTab === "activity"
-                ? "border-primary font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <ActivityIcon className="size-3.5" />
-            تاریخچه
-            <span className="rounded-full bg-muted px-1.5 py-0.5 tabular-nums">
-              {data.activity.length}
-            </span>
-          </button>
-        </div>
+            <div ref={feedContainer} className="min-h-0 flex-1 overflow-y-auto">
+              {feed.length === 0 ? (
+                <div className="px-4 py-10 text-center">
+                  <MessageSquareTextIcon className="mx-auto size-5 text-muted-foreground" />
+                  <p className="mt-2 text-[10px] text-muted-foreground">
+                    هنوز پیامی ثبت نشده است. گفتگو را از پایین همین صفحه شروع
+                    کنید.
+                  </p>
+                </div>
+              ) : (
+                <ol className="space-y-3 p-3 sm:p-4">
+                  {feed.map((item) => {
+                    if (item.kind === "comment") {
+                      const comment = data.comments[item.index];
+                      return (
+                        <CommentRow
+                          key={item.id}
+                          name={comment.authorName}
+                          at={comment.createdAt}
+                          body={comment.body}
+                          mentions={comment.mentionedPeople}
+                        />
+                      );
+                    }
+                    if (item.kind === "attachment") {
+                      return (
+                        <AttachmentRow
+                          key={item.id}
+                          attachment={data.attachments[item.index]}
+                        />
+                      );
+                    }
+                    const event = data.activity[item.index];
+                    return <EventRow key={item.id} event={event} />;
+                  })}
+                </ol>
+              )}
+            </div>
 
-        {activeTab === "comments" ? (
-          <div
-            role="tabpanel"
-            id="task-comments-panel"
-            aria-labelledby="task-comments-tab"
-            className="space-y-4 p-3 sm:p-4"
-          >
             {data.collaborationAvailable ? (
-              <>
-                <AdminForm
-                  action={addProjectTaskComment}
-                  submitLabel="ثبت نظر"
-                  size="sm"
-                  className="space-y-2 rounded-xl border bg-muted/10 p-3"
-                >
-                  <input type="hidden" name="task_id" value={data.task.id} />
-                  <label className="block space-y-1 text-[10px] text-muted-foreground">
-                    <span>نظر یا به‌روزرسانی</span>
-                    <textarea
-                      name="body"
-                      rows={3}
-                      required
-                      maxLength={4000}
-                      placeholder="پیام خود را بنویسید…"
-                      className="w-full resize-y rounded-lg border border-input bg-background px-2.5 py-2 text-xs leading-5 text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                    />
-                  </label>
+              <form
+                ref={formRef}
+                onSubmit={submitUpdate}
+                className="space-y-2 border-t bg-muted/20 p-3"
+              >
+                <input type="hidden" name="task_id" value={data.task.id} />
+                <textarea
+                  name="body"
+                  rows={3}
+                  maxLength={4000}
+                  placeholder="پیام، گزارش پیشرفت یا یادداشت خود را بنویسید…"
+                  className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-[11px] leading-6 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onKeyDown={(event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                      formRef.current?.requestSubmit();
+                    }
+                  }}
+                />
+
+                {stagedFiles.length > 0 ? (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {stagedFiles.map((file, index) => (
+                      <li
+                        key={`${file.name}-${index}`}
+                        className="flex max-w-56 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-[9px]"
+                      >
+                        <PaperclipIcon className="size-2.5 shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStagedFiles((current) =>
+                              current.filter((_, position) => position !== index),
+                            )
+                          }
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label={`حذف ${file.name}`}
+                        >
+                          <XIcon className="size-2.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    multiple
+                    accept={PROJECT_TASK_ATTACHMENT_MIME_TYPES.join(",")}
+                    className="hidden"
+                    disabled={pending}
+                    onChange={(event) => {
+                      stageFiles(Array.from(event.currentTarget.files ?? []));
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    disabled={pending}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <PaperclipIcon className="size-3.5" />
+                    پیوست
+                  </Button>
 
                   {data.mentionablePeople.length > 0 ? (
-                    <details className="rounded-lg border bg-background">
-                      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-2 text-[10px] text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                        <AtSignIcon className="size-3" />
-                        اطلاع‌رسانی به همکاران
-                        <span className="ms-auto text-[9px]">
-                          حداکثر ۲۰ نفر
-                        </span>
+                    <details className="group">
+                      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-lg border px-2.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+                        <AtSignIcon className="size-3.5" />
+                        اطلاع‌رسانی
                       </summary>
-                      <div className="grid max-h-40 gap-1 overflow-y-auto border-t p-2 sm:grid-cols-2">
+                      <div className="mt-2 max-h-44 w-72 overflow-y-auto rounded-xl border bg-background p-2">
+                        <p className="px-1 pb-1 text-[9px] text-muted-foreground">
+                          همکاران انتخاب‌شده اعلان دریافت می‌کنند (حداکثر ۲۰ نفر).
+                        </p>
                         {data.mentionablePeople.map((person) => (
                           <label
                             key={person.id}
@@ -453,247 +590,255 @@ export function ProjectTaskDetailView({
                     </details>
                   ) : null}
 
-                  <span className="inline-flex items-center gap-1 text-[9px] text-muted-foreground">
-                    <SendIcon className="size-3" />
-                    همکاران انتخاب‌شده اعلان دریافت می‌کنند.
+                  <span className="ms-auto hidden text-[9px] text-muted-foreground sm:block">
+                    Ctrl + Enter برای ارسال
                   </span>
-                </AdminForm>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={pending}
+                    className="gap-1"
+                  >
+                    {pending ? (
+                      <Loader2Icon className="size-3.5 animate-spin" />
+                    ) : (
+                      <SendIcon className="size-3.5" />
+                    )}
+                    ارسال
+                  </Button>
+                </div>
 
-                {data.comments.length === 0 ? (
-                  <div className="rounded-xl border border-dashed px-4 py-8 text-center">
-                    <MessageSquareTextIcon className="mx-auto size-5 text-muted-foreground" />
-                    <p className="mt-2 text-[10px] text-muted-foreground">
-                      هنوز نظری ثبت نشده است. گفتگو را از همین‌جا شروع کنید.
-                    </p>
-                  </div>
-                ) : (
-                  <ol className="space-y-2.5">
-                    {data.comments.map((comment) => (
-                      <li
-                        key={comment.id}
-                        className="rounded-xl border px-3 py-2.5"
-                      >
-                        <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-[10px] font-semibold">
-                            {comment.authorName}
-                          </span>
-                          <time
-                            dateTime={comment.createdAt}
-                            className="text-[9px] text-muted-foreground"
-                          >
-                            {dateFormatter.format(new Date(comment.createdAt))}
-                          </time>
-                        </header>
-                        <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] leading-6">
-                          {comment.body}
-                        </p>
-                        {comment.mentionedPeople.length > 0 ? (
-                          <div className="mt-2 flex flex-wrap items-center gap-1">
-                            <AtSignIcon className="size-3 text-muted-foreground" />
-                            {comment.mentionedPeople.map((person) => (
-                              <span
-                                key={person.id}
-                                className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] text-primary"
-                              >
-                                {person.fullName}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </>
+                {error ? (
+                  <p role="alert" className="text-[10px] text-destructive">
+                    {error}
+                  </p>
+                ) : null}
+              </form>
             ) : (
-              <p className="py-6 text-center text-[10px] text-muted-foreground">
+              <p className="border-t px-4 py-3 text-center text-[10px] text-muted-foreground">
                 گفتگو پس از اعمال مهاجرت همکاری پروژه‌ها در دسترس خواهد بود.
               </p>
             )}
-          </div>
-        ) : null}
+          </section>
+        </div>
 
-        {activeTab === "attachments" ? (
-          <div
-            role="tabpanel"
-            id="task-attachments-panel"
-            aria-labelledby="task-attachments-tab"
-            className="space-y-3 p-3 sm:p-4"
-          >
-            {data.collaborationAvailable ? (
-              <>
-                <div className="rounded-xl border border-dashed bg-muted/10 p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="min-w-0 flex-1 space-y-1 text-[10px] text-muted-foreground">
-                      <span>
-                        افزودن فایل یا تصویر
-                        {" "}
-                        <span className="text-[9px]">
-                          (حداکثر ۵ مگابایت برای هر فایل)
-                        </span>
-                      </span>
-                      <input
-                        ref={fileInput}
-                        type="file"
-                        multiple
-                        accept={PROJECT_TASK_ATTACHMENT_MIME_TYPES.join(",")}
-                        disabled={uploading}
-                        onChange={(event) => {
-                          setSelectedFiles(
-                            Array.from(event.currentTarget.files ?? []),
-                          );
-                          setUploadError(null);
-                        }}
-                        className="block w-full text-[10px] file:me-2 file:rounded-md file:border-0 file:bg-primary/10 file:px-2 file:py-1.5 file:text-[10px] file:font-medium file:text-primary hover:file:bg-primary/15"
-                      />
-                    </label>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={uploading || selectedFiles.length === 0}
-                      onClick={uploadAttachments}
-                    >
-                      <UploadIcon className="size-3.5" />
-                      {uploading ? "در حال بارگذاری…" : "بارگذاری"}
-                    </Button>
-                  </div>
-                  {selectedFiles.length > 0 ? (
-                    <p className="mt-2 truncate text-[9px] text-muted-foreground">
-                      {selectedFiles.map((file) => file.name).join("، ")}
-                    </p>
-                  ) : null}
-                  {uploadError ? (
-                    <p role="alert" className="mt-2 text-[10px] text-destructive">
-                      {uploadError}
-                    </p>
-                  ) : null}
-                  <p className="mt-2 text-[9px] text-muted-foreground">
-                    {data.attachments.length} از {MAX_PROJECT_TASK_ATTACHMENTS} پیوست
-                  </p>
-                </div>
-
-                {data.attachments.length === 0 ? (
-                  <div className="rounded-xl border border-dashed px-4 py-8 text-center">
-                    <PaperclipIcon className="mx-auto size-5 text-muted-foreground" />
-                    <p className="mt-2 text-[10px] text-muted-foreground">
-                      هنوز فایلی به این کار پیوست نشده است.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="grid gap-2 sm:grid-cols-2">
-                    {data.attachments.map((attachment) => (
-                      <li
-                        key={attachment.id}
-                        className="flex min-w-0 items-center gap-2 rounded-xl border p-2.5"
-                      >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                          {attachment.mimeType.startsWith("image/") ? (
-                            <PaperclipIcon className="size-4" />
-                          ) : (
-                            <FileTextIcon className="size-4" />
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          {attachment.downloadUrl ? (
-                            <a
-                              href={attachment.downloadUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download={attachment.fileName}
-                              className="block truncate text-[10px] font-medium hover:text-primary hover:underline"
-                            >
-                              {attachment.fileName}
-                            </a>
-                          ) : (
-                            <span className="block truncate text-[10px] font-medium">
-                              {attachment.fileName}
-                            </span>
-                          )}
-                          <span className="mt-0.5 block truncate text-[9px] text-muted-foreground">
-                            {formatFileSize(attachment.sizeBytes)} ·{" "}
-                            {attachment.uploadedByName}
-                          </span>
-                          {!attachment.downloadUrl ? (
-                            <span className="block text-[9px] text-amber-700 dark:text-amber-300">
-                              لینک دریافت در دسترس نیست
-                            </span>
-                          ) : null}
-                        </span>
-                        {attachment.canDelete ? (
-                          <AdminForm
-                            action={deleteProjectTaskAttachment}
-                            hideSubmit
-                            className="shrink-0"
-                          >
-                            <input
-                              type="hidden"
-                              name="attachment_id"
-                              value={attachment.id}
-                            />
-                            <ConfirmSubmit
-                              message={`پیوست «${attachment.fileName}» حذف شود؟`}
-                            >
-                              <Trash2Icon className="size-3" />
-                              <span className="sr-only">حذف پیوست</span>
-                            </ConfirmSubmit>
-                          </AdminForm>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            ) : (
-              <p className="py-6 text-center text-[10px] text-muted-foreground">
-                پیوست‌ها پس از اعمال مهاجرت همکاری پروژه‌ها در دسترس خواهند بود.
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        {activeTab === "activity" ? (
-          <div
-            role="tabpanel"
-            id="task-activity-panel"
-            aria-labelledby="task-activity-tab"
-            className="p-3 sm:p-4"
-          >
-            {data.activity.length === 0 ? (
-              <div className="rounded-xl border border-dashed px-4 py-8 text-center">
-                <ActivityIcon className="mx-auto size-5 text-muted-foreground" />
-                <p className="mt-2 text-[10px] text-muted-foreground">
-                  {data.activityAvailable
-                    ? "تغییری برای نمایش ثبت نشده است."
-                    : "تاریخچه پس از اعمال مهاجرت گردش‌کار پروژه‌ها در دسترس خواهد بود."}
-                </p>
+        {/* details ---------------------------------------------------------- */}
+        <aside className="space-y-3">
+          <section className="rounded-2xl border bg-card p-3.5">
+            <h2 className="text-[11px] font-semibold">جزئیات کار</h2>
+            <dl className="mt-2 space-y-2 text-[10px]">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">وضعیت</dt>
+                <dd>
+                  <TaskStatusBadge status={data.task.status} />
+                </dd>
               </div>
-            ) : (
-              <ol className="relative space-y-0 before:absolute before:inset-y-2 before:start-[5px] before:w-px before:bg-border">
-                {data.activity.map((event) => (
-                  <li
-                    key={event.id}
-                    className="relative flex gap-3 pb-4 last:pb-0"
-                  >
-                    <span className="z-10 mt-1 size-2.5 shrink-0 rounded-full border-2 border-primary bg-background" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] leading-5">
-                        <span className="font-semibold">{event.actorName}</span>{" "}
-                        {activityDescription(event)}
-                      </p>
-                      <time
-                        dateTime={event.occurredAt}
-                        className="text-[9px] text-muted-foreground"
-                      >
-                        {dateFormatter.format(new Date(event.occurredAt))}
-                      </time>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">اولویت</dt>
+                <dd>
+                  <PriorityBadge priority={data.task.priority} />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">ستون</dt>
+                <dd className="truncate font-medium">{data.task.columnName}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="flex items-center gap-1 text-muted-foreground">
+                  <CalendarDaysIcon className="size-3" />
+                  مهلت
+                </dt>
+                <dd>
+                  {data.task.dueDate ? (
+                    <TaskDeadlineBadge
+                      dueDate={data.task.dueDate}
+                      dueTime={data.task.dueTime}
+                      todayIso={data.todayIso}
+                    />
+                  ) : (
+                    <span className="text-muted-foreground">ندارد</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">ثبت‌کننده</dt>
+                <dd className="truncate font-medium">{data.task.createdByName}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">ایجاد</dt>
+                <dd className="text-muted-foreground">
+                  {dateFormatter.format(new Date(data.task.createdAt))}
+                </dd>
+              </div>
+            </dl>
+
+            <Link
+              href={taskUrl}
+              className="mt-3 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[10px] transition-colors hover:bg-muted"
+            >
+              <span className="truncate">{data.project.name}</span>
+              <ArrowUpRightIcon className="size-3 shrink-0 text-muted-foreground" />
+            </Link>
+          </section>
+
+          <section className="rounded-2xl border bg-card p-3.5 text-[10px] text-muted-foreground">
+            <h2 className="text-[11px] font-semibold text-foreground">
+              راهنمای گفتگو
+            </h2>
+            <ul className="mt-2 space-y-1.5 leading-5">
+              <li>· پیام‌ها، پیوست‌ها و تغییرات کار در یک جریان دیده می‌شوند.</li>
+              <li>· با «پیوست» فایل را همراه همان پیام می‌فرستید.</li>
+              <li>· با «اطلاع‌رسانی» همکاران را مطلع کنید.</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function CommentRow({
+  name,
+  at,
+  body,
+  mentions,
+}: {
+  name: string;
+  at: string;
+  body: string;
+  mentions: { id: string; fullName: string }[];
+}) {
+  return (
+    <li className="flex gap-2.5">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
+        {getInitials(name)}
+      </span>
+      <div className="min-w-0 flex-1 rounded-xl border bg-background px-3 py-2">
+        <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[10px] font-semibold">{name}</span>
+          <time dateTime={at} className="text-[9px] text-muted-foreground">
+            {dateFormatter.format(new Date(at))}
+          </time>
+        </header>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-6">
+          {body}
+        </p>
+        {mentions.length > 0 ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            <AtSignIcon className="size-2.5 text-muted-foreground" />
+            {mentions.map((person) => (
+              <span
+                key={person.id}
+                className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] text-primary"
+              >
+                {person.fullName}
+              </span>
+            ))}
           </div>
         ) : null}
-      </section>
-    </div>
+      </div>
+    </li>
+  );
+}
+
+function AttachmentRow({ attachment }: { attachment: ProjectTaskAttachment }) {
+  const isImage = attachment.mimeType.startsWith("image/");
+
+  return (
+    <li className="flex gap-2.5">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        {isImage ? (
+          <PaperclipIcon className="size-3.5" />
+        ) : (
+          <FileTextIcon className="size-3.5" />
+        )}
+      </span>
+      <div className="min-w-0 flex-1 overflow-hidden rounded-xl border bg-background">
+        {isImage && attachment.downloadUrl ? (
+          <a
+            href={attachment.downloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block bg-muted/30"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={attachment.downloadUrl}
+              alt={attachment.fileName}
+              className="max-h-40 w-auto max-w-full object-contain"
+            />
+          </a>
+        ) : null}
+        <div className="flex min-w-0 items-center gap-2 px-3 py-2">
+          <span className="min-w-0 flex-1">
+            {attachment.downloadUrl ? (
+              <a
+                href={attachment.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={attachment.fileName}
+                className="flex items-center gap-1 truncate text-[10px] font-medium hover:text-primary hover:underline"
+              >
+                <DownloadIcon className="size-2.5 shrink-0" />
+                <span className="truncate">{attachment.fileName}</span>
+              </a>
+            ) : (
+              <span className="block truncate text-[10px] font-medium">
+                {attachment.fileName}
+              </span>
+            )}
+            <span className="mt-0.5 block truncate text-[9px] text-muted-foreground">
+              {formatFileSize(attachment.sizeBytes)} ·{" "}
+              {attachment.uploadedByName} ·{" "}
+              {dateFormatter.format(new Date(attachment.createdAt))}
+            </span>
+            {!attachment.downloadUrl ? (
+              <span className="block text-[9px] text-amber-700 dark:text-amber-300">
+                لینک دریافت در دسترس نیست
+              </span>
+            ) : null}
+          </span>
+          {attachment.canDelete ? (
+            <AdminForm
+              action={deleteProjectTaskAttachment}
+              hideSubmit
+              className="shrink-0"
+            >
+              <input
+                type="hidden"
+                name="attachment_id"
+                value={attachment.id}
+              />
+              <ConfirmSubmit
+                message={`پیوست «${attachment.fileName}» حذف شود؟`}
+              >
+                <Trash2Icon className="size-3" />
+                <span className="sr-only">حذف پیوست</span>
+              </ConfirmSubmit>
+            </AdminForm>
+          ) : null}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function EventRow({ event }: { event: ProjectTaskActivityItem }) {
+  const Icon = EVENT_ICONS[event.eventType] ?? ActivityIcon;
+
+  return (
+    <li className="flex items-start gap-2 ps-1 text-[10px] leading-5 text-muted-foreground">
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted/60">
+        <Icon className="size-2.5" />
+      </span>
+      <p className="min-w-0 flex-1">
+        <span className="font-medium text-foreground">{event.actorName}</span>{" "}
+        {activityDescription(event)}
+        {" · "}
+        <time dateTime={event.occurredAt} className="text-[9px]">
+          {dateFormatter.format(new Date(event.occurredAt))}
+        </time>
+      </p>
+    </li>
   );
 }
