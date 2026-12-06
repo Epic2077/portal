@@ -31,6 +31,7 @@ export default async function JobsAnalyticsPrintPage({
         period: raw.period,
         date: raw.date,
         scope: raw.scope,
+        member: raw.member,
       }),
     ),
   ]);
@@ -42,6 +43,9 @@ export default async function JobsAnalyticsPrintPage({
     date: data.filters.date,
     scope: data.filters.scope,
   });
+  if (data.filters.member) {
+    query.set("member", data.filters.member);
+  }
   const printedAt = new Intl.DateTimeFormat("fa-IR", {
     dateStyle: "full",
     timeStyle: "short",

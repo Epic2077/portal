@@ -152,7 +152,7 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 | مدیریت فرم‌ها               | `/[org]/admin/forms`                         | `forms.manage`                                            | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`               |
 | پروژه‌ها                    | `/[org]/projects`, `/new`, `/[id]`           | `projects.view` (self/team/all)                           | `lib/data/projects.ts` → `lib/projects/actions.ts`                     |
 | کارهای من                   | `/[org]/tasks`                               | `projects.view`                                           | `lib/data/projects.ts`                                                 |
-| تحلیل کارها                 | `/[org]/tasks?view=analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts`                                                 |
+| تحلیل کارها + روزنگار      | `/[org]/tasks?view=analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts` → `lib/projects/analytics.ts` (per-person grouping) |
 | مدیریت همه پروژه‌ها          | same project pages                           | `projects.manage` (`all`)                                 | RPCs `update_project`, `set_project_archived`, member RPCs             |
 | برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
 | همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
@@ -367,9 +367,15 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   Apply `20261203190000_project_collaboration.sql` after
   `20261203170000_project_workflow_analytics.sql` to enable collaboration.
   The «تحلیل کارها» tab at `/[org]/tasks?view=analytics` reports daily, weekly
-  (Saturday–Friday) and monthly events and tracked time in Tehran time. Employees
-  see themselves, team managers see their team, and all-scope access sees the
-  organization. Its browser print route supports Save as PDF. Apply
+  (Saturday–Friday) and monthly events and tracked time in Tehran time. Its
+  «روزنگار اعضا» section groups the feed into one automatic worklog per person:
+  completed tasks (from `task_moved → done` events) with the minutes tracked on
+  each, every tracked timer interval, and per-person totals. A person filter
+  narrows the report inside the viewer's scope. Employees see themselves, team
+  managers see their team (including department managers via
+  `20261205120000_project_team_manager_visibility.sql`), and all-scope access
+  sees the organization. Its browser print route supports Save as PDF and
+  includes the per-person worklog. Apply
   `20261203200000_project_activity_analytics.sql` after collaboration to enable
   project/task description snapshots, comment previews and per-user unread
   activity markers.

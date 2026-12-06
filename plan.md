@@ -434,6 +434,13 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   print-only `/[org]/tasks/analytics/print` route uses the browser's print
   dialog to save A4 PDF reports, including detailed daily updates and timer
   entries. Apply it after `20261203190000_project_collaboration.sql`.
+- `20261205120000_project_team_manager_visibility.sql` backfills
+  `projects.view = team` grants for department (`team_manager`) subjects so a
+  manager whose account role is still `employee` sees the team's projects and
+  worklog. The analytics payload now carries the scoped `visiblePeople` roster
+  and a `member` filter; `lib/projects/analytics.ts` groups the flat event/time
+  feed into `ProjectActivityPerson` worklogs (completed tasks, per-task tracked
+  seconds, intervals, totals) used by both the screen view and the print sheet.
 - Pending in Phase 0: org-scoping the remaining service-role reads.
 
 ## Follow-ups

@@ -429,6 +429,8 @@ export type ProjectActivityFilters = {
   period: ProjectActivityPeriod;
   date: string;
   scope: ProjectActivityScope;
+  /** Optional person filter inside the chosen scope. */
+  member: string | null;
 };
 
 export type ProjectActivityRange = {
@@ -472,6 +474,33 @@ export type ProjectActivityTimeEntry = {
   seconds: number;
 };
 
+export type ProjectActivityPersonRef = {
+  id: string;
+  fullName: string;
+  department: string | null;
+  role: string;
+};
+
+export type ProjectActivityCompletedTask = {
+  eventId: number;
+  taskId: string | null;
+  taskTitle: string;
+  projectId: string | null;
+  projectName: string | null;
+  completedAt: string;
+  trackedSeconds: number;
+};
+
+/** One person's automatic daily worklog, grouped from events + timers. */
+export type ProjectActivityPerson = ProjectActivityPersonRef & {
+  trackedSeconds: number;
+  completedTasks: ProjectActivityCompletedTask[];
+  timeEntries: ProjectActivityTimeEntry[];
+  events: ProjectActivityEvent[];
+  eventCount: number;
+  commentCount: number;
+};
+
 export type ProjectActivityAnalyticsData = {
   available: boolean;
   eventsAvailable: boolean;
@@ -481,6 +510,10 @@ export type ProjectActivityAnalyticsData = {
   range: ProjectActivityRange;
   canUseTeamScope: boolean;
   canUseAllScope: boolean;
+  /** People inside the selected scope, for the person filter. */
+  visiblePeople: ProjectActivityPersonRef[];
+  /** The person the report is narrowed to, when any. */
+  selectedMemberId: string | null;
   events: ProjectActivityEvent[];
   timeEntries: ProjectActivityTimeEntry[];
   summary: {

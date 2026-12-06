@@ -8,12 +8,19 @@ import {
   MessageSquareTextIcon,
   PrinterIcon,
   TargetIcon,
+  TimerIcon,
+  UsersIcon,
 } from "lucide-react";
 
 import { ShamsiDatePicker } from "@/components/shared/shamsi-date-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { JobsNavigation } from "@/components/projects/jobs-navigation";
-import type { ProjectActivityAnalyticsData } from "@/lib/projects/types";
+import { PersonAvatar } from "@/components/projects/project-badges";
+import { groupProjectActivityByPerson } from "@/lib/projects/analytics";
+import type {
+  ProjectActivityAnalyticsData,
+  ProjectActivityPerson,
+} from "@/lib/projects/types";
 import { cn } from "@/lib/utils";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
@@ -42,7 +49,192 @@ function createReportHref(orgSlug: string, data: ProjectActivityAnalyticsData) {
     date: data.filters.date,
     scope: data.filters.scope,
   });
+  if (data.filters.member) {
+    query.set("member", data.filters.member);
+  }
   return `/${orgSlug}/tasks/analytics/print?${query.toString()}`;
+}
+
+function PersonWorklogCard({
+  person,
+  orgSlug,
+}: {
+  person: ProjectActivityPerson;
+  orgSlug: string;
+}) {
+  return (
+    <article className="overflow-hidden rounded-2xl border bg-card">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <PersonAvatar
+            name={person.fullName}
+            className="size-7 text-[10px]"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-semibold">
+              {person.fullName}
+            </p>
+            <p className="truncate text-[9px] text-muted-foreground">
+              {person.department ?? "بدون تیم"}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] font-medium tabular-nums text-amber-700 dark:text-amber-300">
+            {formatDuration(person.trackedSeconds)}
+          </span>
+          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
+            {person.completedTasks.length.toLocaleString("fa-IR")} کار
+          </span>
+        </div>
+      </header>
+
+      <div className="grid gap-3 p-3 sm:grid-cols-2">
+        <section className="min-w-0 space-y-1.5">
+          <h3 className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
+            <CheckCircle2Icon className="size-3.5 text-emerald-500" />
+            کارهای انجام‌شده
+          </h3>
+          {person.completedTasks.length === 0 ? (
+            <p className="rounded-lg border border-dashed bg-muted/20 px-2 py-4 text-center text-[9px] text-muted-foreground">
+              در این بازه کاری به پایان نرسیده است.
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {person.completedTasks.map((task) => (
+                <li
+                  key={task.eventId}
+                  className="flex items-start gap-1.5 rounded-lg border bg-background/60 px-2 py-1.5"
+                >
+                  <CheckCircle2Icon className="mt-0.5 size-3 shrink-0 text-emerald-500" />
+                  <div className="min-w-0 flex-1">
+                    {task.projectId && task.taskId ? (
+                      <Link
+                        href={`/${orgSlug}/projects/${task.projectId}/tasks/${task.taskId}`}
+                        className="block truncate text-[10px] font-medium text-primary hover:underline"
+                      >
+                        {task.taskTitle}
+                      </Link>
+                    ) : (
+                      <span className="block truncate text-[10px] font-medium">
+                        {task.taskTitle}
+                      </span>
+                    )}
+                    <p className="truncate text-[9px] text-muted-foreground">
+                      {task.projectName ?? "پروژه حذف‌شده"} · پایان{" "}
+                      {dateTimeFormatter.format(new Date(task.completedAt))}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[8px] tabular-nums text-muted-foreground">
+                    {task.trackedSeconds > 0
+                      ? formatDuration(task.trackedSeconds)
+                      : "بدون زمان"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-1.5">
+          <h3 className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
+            <TimerIcon className="size-3.5 text-sky-500" />
+            بازه‌های زمان
+          </h3>
+          {person.timeEntries.length === 0 ? (
+            <p className="rounded-lg border border-dashed bg-muted/20 px-2 py-4 text-center text-[9px] text-muted-foreground">
+              زمانی ثبت نشده است.
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {person.timeEntries.map((entry) => (
+                <li
+                  key={entry.id}
+                  className={cn(
+                    "rounded-lg border bg-background/60 px-2 py-1.5",
+                    entry.active &&
+                      "border-emerald-400/50 bg-emerald-500/5",
+                  )}
+                >
+                  <div className="flex items-start gap-1.5">
+                    <div className="min-w-0 flex-1">
+                      {entry.projectId ? (
+                        <Link
+                          href={`/${orgSlug}/projects/${entry.projectId}/tasks/${entry.taskId}`}
+                          className="block truncate text-[10px] font-medium text-primary hover:underline"
+                        >
+                          {entry.taskTitle}
+                        </Link>
+                      ) : (
+                        <span className="block truncate text-[10px] font-medium">
+                          {entry.taskTitle}
+                        </span>
+                      )}
+                      <p className="truncate text-[9px] text-muted-foreground">
+                        {entry.projectName ?? "پروژه حذف‌شده"}
+                      </p>
+                      <p className="text-[9px] text-muted-foreground">
+                        {dateTimeFormatter.format(new Date(entry.startedAt))}
+                        {" – "}
+                        {entry.stoppedAt
+                          ? dateTimeFormatter.format(new Date(entry.stoppedAt))
+                          : "در حال اجرا"}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-1.5 py-0.5 text-[8px] tabular-nums",
+                        entry.active
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {entry.active
+                        ? "در حال انجام"
+                        : formatDuration(entry.seconds)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {person.events.length > 0 ? (
+        <details className="border-t px-3 py-2">
+          <summary className="cursor-pointer list-none text-[9px] text-muted-foreground">
+            همه فعالیت‌های این نفر ({person.events.length.toLocaleString("fa-IR")})
+          </summary>
+          <ol className="mt-2 space-y-1.5">
+            {person.events.map((event) => (
+              <li
+                key={event.id}
+                className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[9px] text-muted-foreground"
+              >
+                <span className="font-medium text-foreground">
+                  {event.action}
+                </span>
+                {event.taskTitle ? <span>· {event.taskTitle}</span> : null}
+                {event.projectName ? <span>· {event.projectName}</span> : null}
+                <time
+                  dateTime={event.occurredAt}
+                  className="ms-auto tabular-nums"
+                >
+                  {dateTimeFormatter.format(new Date(event.occurredAt))}
+                </time>
+                {event.details ? (
+                  <p className="w-full whitespace-pre-wrap break-words">
+                    {event.details}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+    </article>
+  );
 }
 
 export function JobsAnalyticsView({
@@ -54,6 +246,12 @@ export function JobsAnalyticsView({
 }) {
   const path = `/${orgSlug}/tasks`;
   const reportHref = createReportHref(orgSlug, data);
+  const people = groupProjectActivityByPerson({
+    events: data.events,
+    timeEntries: data.timeEntries,
+    visiblePeople: data.visiblePeople,
+    selectedMemberId: data.selectedMemberId,
+  });
   const summaryCards = [
     {
       label: "فعالیت‌های ثبت‌شده",
@@ -90,7 +288,8 @@ export function JobsAnalyticsView({
             تحلیل کارها
           </h1>
           <p className="mt-1 text-[10px] text-muted-foreground sm:text-xs">
-            فعالیت‌های انجام‌شده، گفتگوها و زمان ثبت‌شده در بازه انتخابی.
+            روزنگار خودکار هر نفر: کارهای انجام‌شده، گفتگوها و زمان ثبت‌شده در
+            بازه انتخابی.
           </p>
         </div>
         <Link
@@ -129,6 +328,7 @@ export function JobsAnalyticsView({
             </span>
             <select
               name="period"
+              key={data.filters.period}
               defaultValue={data.filters.period}
               className="h-8 rounded-lg border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
@@ -140,6 +340,7 @@ export function JobsAnalyticsView({
 
           <div className="min-w-52 flex-1">
             <ShamsiDatePicker
+              key={data.filters.date}
               name="date"
               label="انتخاب تاریخ"
               defaultIso={data.filters.date}
@@ -151,6 +352,7 @@ export function JobsAnalyticsView({
               <span>نمایش</span>
               <select
                 name="scope"
+                key={data.filters.scope}
                 defaultValue={data.filters.scope}
                 className="h-8 rounded-lg border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
@@ -165,11 +367,38 @@ export function JobsAnalyticsView({
             </label>
           ) : null}
 
+          {data.visiblePeople.length > 1 ? (
+            <label className="space-y-1 text-[10px] text-muted-foreground">
+              <span>عضو</span>
+              <select
+                name="member"
+                key={`${data.filters.scope}:${data.selectedMemberId ?? "all"}`}
+                defaultValue={data.selectedMemberId ?? ""}
+                className="h-8 max-w-52 rounded-lg border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <option value="">همه افراد</option>
+                {data.visiblePeople.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.fullName}
+                    {person.department ? ` — ${person.department}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           <Button type="submit" size="sm" className="h-8">
             نمایش گزارش
           </Button>
           <Link
-            href={`${path}?view=analytics`}
+            href={`${path}?${new URLSearchParams({
+              view: "analytics",
+              period: "daily",
+              scope: data.filters.scope,
+              ...(data.filters.member
+                ? { member: data.filters.member }
+                : {}),
+            }).toString()}`}
             className="pb-1.5 text-[10px] text-muted-foreground hover:text-foreground"
           >
             امروز
@@ -244,6 +473,40 @@ export function JobsAnalyticsView({
             ))}
           </section>
 
+          <section className="space-y-2">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-1.5 text-xs font-semibold">
+                  <UsersIcon className="size-3.5 text-primary" />
+                  روزنگار اعضا
+                </h2>
+                <p className="mt-0.5 text-[9px] text-muted-foreground">
+                  کارهای انجام‌شده و زمان ثبت‌شده هر نفر؛ خودکار از رویدادها و
+                  زمان‌سنج‌ها ساخته می‌شود.
+                </p>
+              </div>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[9px] tabular-nums text-muted-foreground">
+                {people.length.toLocaleString("fa-IR")} نفر
+              </span>
+            </div>
+
+            {people.length === 0 ? (
+              <p className="rounded-2xl border border-dashed bg-muted/20 px-4 py-8 text-center text-[10px] text-muted-foreground">
+                در این بازه فعالیتی برای نمایش در روزنگار ثبت نشده است.
+              </p>
+            ) : (
+              <div className="grid gap-3 xl:grid-cols-2">
+                {people.map((person) => (
+                  <PersonWorklogCard
+                    key={person.id}
+                    person={person}
+                    orgSlug={orgSlug}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
           <section className="overflow-hidden rounded-2xl border bg-card">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-3 sm:px-4">
               <div>
@@ -304,67 +567,6 @@ export function JobsAnalyticsView({
                   </li>
                 ))}
               </ol>
-            )}
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border bg-card">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-3 sm:px-4">
-              <div>
-                <h2 className="text-xs font-semibold">بازه‌های زمان‌سنج</h2>
-                <p className="mt-0.5 text-[9px] text-muted-foreground">
-                  زمان هر بازه فقط به اندازه هم‌پوشانی با بازه گزارش محاسبه شده است.
-                </p>
-              </div>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[9px] tabular-nums text-muted-foreground">
-                {data.timeEntries.length.toLocaleString("fa-IR")}
-              </span>
-            </header>
-            {data.timeEntries.length === 0 ? (
-              <p className="px-4 py-8 text-center text-[10px] text-muted-foreground">
-                در این بازه زمانی ثبت نشده است.
-              </p>
-            ) : (
-              <div className="divide-y divide-border/70">
-                {data.timeEntries.map((entry) => (
-                  <article key={entry.id} className="px-3 py-3 sm:px-4">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      {entry.projectId ? (
-                        <Link
-                          href={`/${orgSlug}/projects/${entry.projectId}/tasks/${entry.taskId}`}
-                          className="text-[10px] font-semibold text-primary hover:underline"
-                        >
-                          {entry.taskTitle}
-                        </Link>
-                      ) : (
-                        <span className="text-[10px] font-semibold">
-                          {entry.taskTitle}
-                        </span>
-                      )}
-                      <span className="ms-auto rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-medium text-primary">
-                        {formatDuration(entry.seconds)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-muted-foreground">
-                      <span>{entry.actorName}</span>
-                      <span>{entry.projectName ?? "پروژه حذف‌شده"}</span>
-                      <span>
-                        شروع: {dateTimeFormatter.format(new Date(entry.startedAt))}
-                      </span>
-                      <span>
-                        پایان:{" "}
-                        {entry.stoppedAt
-                          ? dateTimeFormatter.format(new Date(entry.stoppedAt))
-                          : "در حال اجرا"}
-                      </span>
-                    </div>
-                    {entry.taskDescription ? (
-                      <p className="mt-1 whitespace-pre-wrap break-words text-[9px] leading-5 text-muted-foreground">
-                        {entry.taskDescription}
-                      </p>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
             )}
           </section>
         </>

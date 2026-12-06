@@ -125,6 +125,9 @@ Order matters:
 33. `*_project_activity_analytics.sql` — project/task description snapshots,
     indexed activity queries, recent task-card comment previews, per-user unread
     activity markers, daily/weekly/monthly report data, and the mark-read RPC
+34. `*_project_team_manager_visibility.sql` — backfills `projects.view = team`
+    grants for `team_manager` subjects so department managers see their team's
+    projects and worklog even with an `employee` account role
 
 ## 3. Create employee accounts
 

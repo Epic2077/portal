@@ -1,14 +1,19 @@
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import type {
+  ProjectActivityEvent,
   ProjectActivityFilters,
   ProjectActivityPeriod,
+  ProjectActivityPerson,
+  ProjectActivityPersonRef,
   ProjectActivityRange,
   ProjectActivityScope,
+  ProjectActivityTimeEntry,
 } from "@/lib/projects/types";
 
 type SearchValue = string | string[] | undefined;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function firstValue(value: SearchValue): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -112,12 +117,14 @@ export function normalizeProjectActivityFilters(
     period?: SearchValue;
     date?: SearchValue;
     scope?: SearchValue;
+    member?: SearchValue;
   },
   todayIso = getTodayIsoDate(),
 ): ProjectActivityFilters {
   const periodValue = firstValue(search.period);
   const scopeValue = firstValue(search.scope);
   const dateValue = firstValue(search.date);
+  const memberValue = firstValue(search.member);
 
   const period: ProjectActivityPeriod =
     periodValue === "weekly" || periodValue === "monthly"
@@ -130,6 +137,7 @@ export function normalizeProjectActivityFilters(
     period,
     date: isValidIsoDate(dateValue) ? dateValue : todayIso,
     scope,
+    member: UUID.test(memberValue) ? memberValue : null,
   };
 }
 
@@ -166,4 +174,125 @@ export function getProjectActivityRange(
         ? formatIsoDate(startDate)
         : `${formatIsoDate(startDate)} تا ${formatIsoDate(endDate)}`,
   };
+}
+
+function addSeconds(
+  total: number,
+  entry: ProjectActivityTimeEntry,
+): number {
+  return total + entry.seconds;
+}
+
+/**
+ * Groups the flat activity feed into one worklog per person:
+ * completed tasks (from `task_moved -> done` events) plus every tracked
+ * interval. This is what makes «تحلیل کارها» a daily record of who did what,
+ * automatically, without a second manual log.
+ */
+export function groupProjectActivityByPerson({
+  events,
+  timeEntries,
+  visiblePeople,
+  selectedMemberId,
+}: {
+  events: ProjectActivityEvent[];
+  timeEntries: ProjectActivityTimeEntry[];
+  visiblePeople: ProjectActivityPersonRef[];
+  selectedMemberId: string | null;
+}): ProjectActivityPerson[] {
+  const eventsByUser = new Map<string, ProjectActivityEvent[]>();
+  for (const event of events) {
+    if (!event.actorId) continue;
+    const list = eventsByUser.get(event.actorId) ?? [];
+    list.push(event);
+    eventsByUser.set(event.actorId, list);
+  }
+
+  const entriesByUser = new Map<string, ProjectActivityTimeEntry[]>();
+  for (const entry of timeEntries) {
+    if (!entry.userId) continue;
+    const list = entriesByUser.get(entry.userId) ?? [];
+    list.push(entry);
+    entriesByUser.set(entry.userId, list);
+  }
+
+  const activeIds = new Set([
+    ...eventsByUser.keys(),
+    ...entriesByUser.keys(),
+  ]);
+  const personById = new Map(
+    visiblePeople.map((person) => [person.id, person] as const),
+  );
+
+  const targetIds = selectedMemberId
+    ? personById.has(selectedMemberId)
+      ? [selectedMemberId]
+      : []
+    : visiblePeople
+        .filter((person) => activeIds.has(person.id))
+        .map((person) => person.id);
+
+  const people: ProjectActivityPerson[] = [];
+
+  for (const userId of targetIds) {
+    const person = personById.get(userId);
+    if (!person) continue;
+
+    const personEvents = [...(eventsByUser.get(userId) ?? [])].sort((a, b) =>
+      a.occurredAt < b.occurredAt ? -1 : 1,
+    );
+    const personEntries = [...(entriesByUser.get(userId) ?? [])].sort((a, b) =>
+      a.startedAt < b.startedAt ? -1 : 1,
+    );
+
+    // A task can be reopened and completed again; the worklog keeps the latest
+    // completion inside the selected range and counts it once.
+    const completedByTask = new Map<string, ProjectActivityEvent>();
+    for (const event of personEvents) {
+      if (event.eventType !== "task_moved" || event.toStatus !== "done") {
+        continue;
+      }
+      const key = event.taskId ?? `event-${event.id}`;
+      const existing = completedByTask.get(key);
+      if (!existing || existing.occurredAt < event.occurredAt) {
+        completedByTask.set(key, event);
+      }
+    }
+
+    const completedTasks = [...completedByTask.values()]
+      .map((event) => {
+        const taskInputs = event.taskId
+          ? personEntries.filter((entry) => entry.taskId === event.taskId)
+          : [];
+        return {
+          eventId: event.id,
+          taskId: event.taskId,
+          taskTitle: event.taskTitle ?? "کار",
+          projectId: event.projectId,
+          projectName: event.projectName,
+          completedAt: event.occurredAt,
+          trackedSeconds: taskInputs.reduce(addSeconds, 0),
+        };
+      })
+      .sort((a, b) => (a.completedAt < b.completedAt ? -1 : 1));
+
+    people.push({
+      ...person,
+      trackedSeconds: personEntries.reduce(addSeconds, 0),
+      completedTasks,
+      timeEntries: personEntries,
+      events: personEvents,
+      eventCount: personEvents.length,
+      commentCount: personEvents.filter(
+        (event) => event.eventType === "comment_added",
+      ).length,
+    });
+  }
+
+  return people.sort(
+    (a, b) =>
+      b.trackedSeconds - a.trackedSeconds ||
+      b.completedTasks.length - a.completedTasks.length ||
+      a.fullName.localeCompare(b.fullName, "fa"),
+  );
 }

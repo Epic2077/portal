@@ -1816,20 +1816,17 @@ export async function getProjectActivityAnalytics(
     access.scopes["projects.view"] === "team" ||
     access.scopes["projects.view"] === "all";
   const canUseAllScope = access.scopes["projects.view"] === "all";
-  const safeFilters: ProjectActivityFilters = {
-    ...filters,
-    scope:
-      filters.scope === "all"
-        ? canUseAllScope
-          ? "all"
-          : canUseTeamScope
-            ? "team"
-            : "me"
-        : filters.scope === "team" && canUseTeamScope
+  const requestedScope: ProjectActivityFilters["scope"] =
+    filters.scope === "all"
+      ? canUseAllScope
+        ? "all"
+        : canUseTeamScope
           ? "team"
-          : "me",
-  };
-  const range = getProjectActivityRange(safeFilters);
+          : "me"
+      : filters.scope === "team" && canUseTeamScope
+        ? "team"
+        : "me";
+
   const teamDepartments = new Set(access.teamDepartmentIds);
   const teamActorIds = [
     access.userId,
@@ -1837,12 +1834,38 @@ export async function getProjectActivityAnalytics(
       .filter(([, member]) => Boolean(member.departmentId && teamDepartments.has(member.departmentId)))
       .map(([userId]) => userId),
   ];
-  const actorIds =
-    safeFilters.scope === "all"
+  const scopedActorIds =
+    requestedScope === "all"
       ? null
-      : safeFilters.scope === "team"
+      : requestedScope === "team"
         ? [...new Set(teamActorIds)]
         : [access.userId];
+
+  const visiblePeople = directory.people
+    .filter(
+      (person) => !scopedActorIds || scopedActorIds.includes(person.id),
+    )
+    .map((person) => ({
+      id: person.id,
+      fullName: person.fullName,
+      department: person.department,
+      role: person.role,
+    }));
+  const selectedMemberId =
+    filters.member &&
+    visiblePeople.some((person) => person.id === filters.member)
+      ? filters.member
+      : null;
+  const actorIds = selectedMemberId
+    ? [selectedMemberId]
+    : scopedActorIds;
+
+  const safeFilters: ProjectActivityFilters = {
+    ...filters,
+    scope: requestedScope,
+    member: selectedMemberId,
+  };
+  const range = getProjectActivityRange(safeFilters);
 
   const [eventResult, timeResult] = await Promise.all([
     loadProjectActivityEventRows(supabase, range, actorIds),
@@ -1858,6 +1881,8 @@ export async function getProjectActivityAnalytics(
       range,
       canUseTeamScope,
       canUseAllScope,
+      visiblePeople,
+      selectedMemberId,
       events: [],
       timeEntries: [],
       summary: {
@@ -2076,6 +2101,20 @@ export async function getProjectActivityAnalytics(
     if (entry.projectId) projectIdsInReport.add(entry.projectId);
   }
 
+  // Count distinct (person, task) completions so the KPI matches the per-person
+  // worklog even when a task was reopened and completed again in the range.
+  const completedTaskKeys = new Set(
+    events
+      .filter(
+        (event) =>
+          event.eventType === "task_moved" && event.toStatus === "done",
+      )
+      .map(
+        (event) =>
+          `${event.actorId ?? "system"}:${event.taskId ?? `event-${event.id}`}`,
+      ),
+  );
+
   return {
     available: true,
     eventsAvailable: eventResult.available,
@@ -2085,15 +2124,15 @@ export async function getProjectActivityAnalytics(
     range,
     canUseTeamScope,
     canUseAllScope,
+    visiblePeople,
+    selectedMemberId,
     events,
     timeEntries,
     summary: {
       eventCount: events.length,
       commentCount: events.filter((event) => event.eventType === "comment_added")
         .length,
-      completedTaskCount: events.filter(
-        (event) => event.eventType === "task_moved" && event.toStatus === "done",
-      ).length,
+      completedTaskCount: completedTaskKeys.size,
       projectCount: projectIdsInReport.size,
       trackedSeconds: timeEntries.reduce((total, entry) => total + entry.seconds, 0),
     },

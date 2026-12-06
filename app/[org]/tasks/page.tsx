@@ -85,6 +85,7 @@ async function MyTasksRoute({
         period: raw.period,
         date: raw.date,
         scope: raw.scope,
+        member: raw.member,
       }),
     );
     return <JobsAnalyticsView data={data} orgSlug={org} />;

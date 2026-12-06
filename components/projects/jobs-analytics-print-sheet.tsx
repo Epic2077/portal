@@ -3,6 +3,7 @@ import {
   PROJECT_ACTIVITY_SCOPE_LABELS,
   type ProjectActivityAnalyticsData,
 } from "@/lib/projects/types";
+import { groupProjectActivityByPerson } from "@/lib/projects/analytics";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
@@ -38,6 +39,18 @@ export function JobsAnalyticsPrintSheet({
   };
   printedAt: string;
 }) {
+  const people = groupProjectActivityByPerson({
+    events: data.events,
+    timeEntries: data.timeEntries,
+    visiblePeople: data.visiblePeople,
+    selectedMemberId: data.selectedMemberId,
+  });
+  const selectedPerson = data.selectedMemberId
+    ? data.visiblePeople.find(
+        (person) => person.id === data.selectedMemberId,
+      ) ?? null
+    : null;
+
   return (
     <article className="print-sheet">
       <div className="sheet-watermark" aria-hidden="true">
@@ -79,6 +92,12 @@ export function JobsAnalyticsPrintSheet({
             <dt>دامنه:</dt>
             <dd>{PROJECT_ACTIVITY_SCOPE_LABELS[data.filters.scope]}</dd>
           </div>
+          {selectedPerson ? (
+            <div>
+              <dt>عضو:</dt>
+              <dd>{selectedPerson.fullName}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>فعالیت:</dt>
             <dd>{data.summary.eventCount.toLocaleString("fa-IR")}</dd>
@@ -108,6 +127,87 @@ export function JobsAnalyticsPrintSheet({
           پروژه‌ها باید روی پایگاه داده اعمال شده باشد.
         </p>
       ) : null}
+
+      <section className="sheet-section">
+        <h2 className="sheet-section-title">روزنگار اعضا</h2>
+        {people.length === 0 ? (
+          <p>در این بازه فعالیتی برای اعضا ثبت نشده است.</p>
+        ) : (
+          <>
+            <table className="sheet-table jobs-report-table">
+              <thead>
+                <tr>
+                  <th>عضو</th>
+                  <th>تیم</th>
+                  <th>کار انجام‌شده</th>
+                  <th>رویداد</th>
+                  <th>زمان ثبت‌شده</th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((person) => (
+                  <tr key={person.id}>
+                    <td>
+                      <strong>{person.fullName}</strong>
+                    </td>
+                    <td>{person.department ?? "—"}</td>
+                    <td>
+                      {person.completedTasks.length.toLocaleString("fa-IR")}
+                    </td>
+                    <td>{person.eventCount.toLocaleString("fa-IR")}</td>
+                    <td>{formatDuration(person.trackedSeconds)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {people.some((person) => person.completedTasks.length > 0) ? (
+              <>
+                <h3
+                  className="sheet-section-title"
+                  style={{ marginTop: "10px" }}
+                >
+                  کارهای انجام‌شده
+                </h3>
+                <table className="sheet-table jobs-report-table">
+                  <thead>
+                    <tr>
+                      <th>عضو</th>
+                      <th>پروژه و کار</th>
+                      <th>زمان پایان</th>
+                      <th>زمان ثبت‌شده</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {people.flatMap((person) =>
+                      person.completedTasks.map((task) => (
+                        <tr key={`${person.id}-${task.eventId}`}>
+                          <td>{person.fullName}</td>
+                          <td>
+                            {task.projectName ?? "پروژه حذف‌شده"}
+                            <br />
+                            <strong>{task.taskTitle}</strong>
+                          </td>
+                          <td>
+                            {dateTimeFormatter.format(
+                              new Date(task.completedAt),
+                            )}
+                          </td>
+                          <td>
+                            {task.trackedSeconds > 0
+                              ? formatDuration(task.trackedSeconds)
+                              : "—"}
+                          </td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </>
+            ) : null}
+          </>
+        )}
+      </section>
 
       <section className="sheet-section">
         <h2 className="sheet-section-title">رویدادها و به‌روزرسانی‌ها</h2>
