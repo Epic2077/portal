@@ -135,7 +135,8 @@ export function OrgCreationWizard() {
       setCreatedSlug(result.slug);
       toast.success("سازمان ساخته شد؛ حالا تیم و دعوت‌ها را تنظیم کنید.");
       setStep(3);
-      router.refresh();
+      // No router.refresh() here: `/orgs/new` redirects to the picker once the
+      // free quota is used, which would throw the owner out of the wizard.
     });
   };
 
@@ -292,6 +293,16 @@ export function OrgCreationWizard() {
       </nav>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        {createdSlug && step < 3 ? (
+          <p className="mb-3 rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-[10px] leading-4 text-muted-foreground">
+            این بخش ذخیره شده است؛ برای ویرایش بعدی از «تنظیمات سازمان» استفاده
+            کنید.
+          </p>
+        ) : null}
+        <fieldset
+          disabled={Boolean(createdSlug) && step < 3}
+          className="min-w-0 space-y-4"
+        >
         {step === 0 ? (
           <div className="space-y-4">
             <div>
@@ -664,6 +675,7 @@ export function OrgCreationWizard() {
             </div>
           </div>
         ) : null}
+        </fieldset>
       </section>
 
       <footer className="flex flex-wrap items-center justify-between gap-2">
@@ -691,20 +703,33 @@ export function OrgCreationWizard() {
             <ChevronLeftIcon className="size-3.5" />
           </Button>
         ) : step === 2 ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={createOrganization}
-            disabled={pending || !companyReady}
-            className="gap-1.5"
-          >
-            {pending ? (
-              <Loader2Icon className="size-4 animate-spin" />
-            ) : (
-              <SparklesIcon className="size-4" />
-            )}
-            ساخت سازمان و ادامه
-          </Button>
+          createdSlug ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setStep(3)}
+              disabled={pending}
+              className="gap-1"
+            >
+              ادامه
+              <ChevronLeftIcon className="size-3.5" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              onClick={createOrganization}
+              disabled={pending || !companyReady}
+              className="gap-1.5"
+            >
+              {pending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <SparklesIcon className="size-4" />
+              )}
+              ساخت سازمان و ادامه
+            </Button>
+          )
         ) : (
           <Button
             type="button"
