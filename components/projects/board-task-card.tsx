@@ -15,9 +15,15 @@ import { toast } from "sonner";
 import { AdminForm } from "@/components/admin/admin-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { TaskAssignmentFields } from "@/components/projects/task-assignment-fields";
-import { PersonAvatar, PriorityBadge } from "@/components/projects/project-badges";
+import {
+  PersonAvatar,
+  PriorityBadge,
+} from "@/components/projects/project-badges";
 import { TaskCommentsPreview } from "@/components/projects/task-comments-preview";
-import { TaskDeadlineBadge, TaskTimerControl } from "@/components/projects/task-time-controls";
+import {
+  TaskDeadlineBadge,
+  TaskTimerControl,
+} from "@/components/projects/task-time-controls";
 import { ShamsiDatePicker } from "@/components/shared/shamsi-date-picker";
 import { Input } from "@/components/ui/input";
 import {
@@ -209,7 +215,7 @@ function TaskCardBody({
                 href={taskUrl}
                 aria-label={`جزئیات کار ${task.title}`}
                 title="جزئیات کار"
-                className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-[8px] font-medium text-primary transition-colors hover:bg-primary/5"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-[8px] font-medium text-background transition-colors hover:bg-primary/5 hover:text-primary hover:border hover:border-primary bg-primary"
               >
                 <ArrowUpRightIcon className="size-2.5" />
                 جزئیات
