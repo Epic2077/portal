@@ -150,6 +150,7 @@ export function ProjectTaskDetailView({
   useEffect(() => {
     if (
       !data.activityReadAvailable ||
+      !data.task.hasUnreadActivity ||
       markedReadForTask.current === data.task.id
     ) {
       return;
@@ -176,7 +177,12 @@ export function ProjectTaskDetailView({
     return () => {
       active = false;
     };
-  }, [data.activityReadAvailable, data.task.id, router]);
+  }, [
+    data.activityReadAvailable,
+    data.task.hasUnreadActivity,
+    data.task.id,
+    router,
+  ]);
 
   const feed = useMemo<FeedItem[]>(() => {
     const items: FeedItem[] = [];
@@ -364,7 +370,9 @@ export function ProjectTaskDetailView({
     <div
       className={cn(
         "space-y-4",
-        isDialog ? "p-4 pt-12 sm:p-6 sm:pt-12" : "mx-auto max-w-6xl",
+        isDialog
+          ? "flex h-full min-h-0 flex-col space-y-0 p-3 sm:p-5"
+          : "mx-auto max-w-6xl",
       )}
     >
       {!isDialog ? (
@@ -389,10 +397,27 @@ export function ProjectTaskDetailView({
         </nav>
       ) : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div
+        className={cn(
+          "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]",
+          isDialog &&
+            "min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] items-stretch gap-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-1",
+        )}
+      >
         {/* conversation ------------------------------------------------------ */}
-        <div className="min-w-0 space-y-3">
-          <header className="rounded-2xl border bg-card p-4">
+        <div
+          className={cn(
+            "min-w-0 space-y-3",
+              isDialog &&
+                "order-1 flex min-h-0 flex-col gap-3 space-y-0 lg:order-2",
+          )}
+        >
+          <header
+            className={cn(
+              "rounded-2xl border bg-card p-4",
+              isDialog && "shrink-0 ps-12",
+            )}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <TaskStatusBadge status={data.task.status} />
               <PriorityBadge priority={data.task.priority} />
@@ -436,7 +461,12 @@ export function ProjectTaskDetailView({
             </p>
           ) : null}
 
-          <section className="flex max-h-[70vh] flex-col overflow-hidden rounded-2xl border bg-card">
+          <section
+            className={cn(
+              "flex max-h-[70vh] flex-col overflow-hidden rounded-2xl border bg-card",
+              isDialog && "min-h-0 max-h-none flex-1",
+            )}
+          >
             <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
               <h2 className="flex items-center gap-1.5 text-xs font-semibold">
                 <MessageSquareTextIcon className="size-3.5 text-primary" />
@@ -623,7 +653,13 @@ export function ProjectTaskDetailView({
         </div>
 
         {/* details ---------------------------------------------------------- */}
-        <aside className="space-y-3">
+        <aside
+          className={cn(
+            "space-y-3",
+            isDialog &&
+              "order-2 max-h-36 overflow-y-auto space-y-2 lg:order-1 lg:max-h-none",
+          )}
+        >
           <section className="rounded-2xl border bg-card p-3.5">
             <h2 className="text-[11px] font-semibold">جزئیات کار</h2>
             <dl className="mt-2 space-y-2 text-[10px]">

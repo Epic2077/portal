@@ -364,6 +364,7 @@ export type ProjectTaskCollaborationData = {
     columnName: string;
     createdAt: string;
     createdByName: string;
+    hasUnreadActivity: boolean;
   };
   comments: ProjectTaskComment[];
   attachments: ProjectTaskAttachment[];

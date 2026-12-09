@@ -1442,6 +1442,7 @@ export async function getProjectTaskCollaboration(
     [taskData.id],
     directory,
   );
+  const taskActivity = taskCardActivity.byTaskId.get(taskData.id);
 
   return {
     collaborationAvailable,
@@ -1467,6 +1468,7 @@ export async function getProjectTaskCollaboration(
       createdByName: taskData.created_by
         ? directory.byId.get(taskData.created_by)?.fullName ?? "کاربر"
         : "کاربر",
+      hasUnreadActivity: taskActivity?.hasUnreadActivity ?? false,
     },
     comments,
     attachments,
