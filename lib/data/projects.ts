@@ -2119,11 +2119,16 @@ export async function getProjectActivityAnalytics(
       department: person.department,
       role: person.role,
     }));
+  const requestedMemberId =
+    filters.member === "me" ? access.userId : filters.member;
   const selectedMemberId =
-    filters.member &&
-    visiblePeople.some((person) => person.id === filters.member)
-      ? filters.member
-      : null;
+    requestedScope === "me"
+      ? access.userId
+      : requestedMemberId === null
+        ? null
+        : visiblePeople.some((person) => person.id === requestedMemberId)
+          ? requestedMemberId
+          : access.userId;
   const actorIds = selectedMemberId
     ? [selectedMemberId]
     : scopedActorIds;
@@ -2149,6 +2154,7 @@ export async function getProjectActivityAnalytics(
       range,
       canUseTeamScope,
       canUseAllScope,
+      viewerId: access.userId,
       visiblePeople,
       selectedMemberId,
       events: [],
@@ -2422,6 +2428,7 @@ export async function getProjectActivityAnalytics(
     range,
     canUseTeamScope,
     canUseAllScope,
+    viewerId: access.userId,
     visiblePeople,
     selectedMemberId,
     events,

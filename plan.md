@@ -454,7 +454,11 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
   open («انجام نشد» + days late). Done tasks carry their start (first tracked
   session that day) and finish time; open tasks carry the spent time and the
   creation date. The raw activity feed (creation, deletion, assignment changes)
-  is hidden in the daily view and its print sheet; weekly/monthly keep it.
+  is hidden in the daily view and its print sheet; weekly/monthly keep it. The
+  person filter defaults to the current user; employees remain limited to
+  themselves, while team/all-scope viewers can explicitly choose their
+  authorized team or organization and narrow to one person. Printing preserves
+  the same filters and server-side scope checks.
 - Organization onboarding: after `create_organization()`, `/orgs` redirects to
   `/[org]/onboarding` — a skippable four-step wizard (company profile
   name/website/industry/description → module toggles → branding (tagline, logo

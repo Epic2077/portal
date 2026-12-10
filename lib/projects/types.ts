@@ -430,7 +430,7 @@ export type ProjectActivityFilters = {
   period: ProjectActivityPeriod;
   date: string;
   scope: ProjectActivityScope;
-  /** Optional person filter inside the chosen scope. */
+  /** Person ID, "me" for the viewer, or null for all people in the chosen scope. */
   member: string | null;
 };
 
@@ -578,6 +578,8 @@ export type ProjectActivityAnalyticsData = {
   range: ProjectActivityRange;
   canUseTeamScope: boolean;
   canUseAllScope: boolean;
+  /** Authenticated viewer; used to label and preserve the default "me" filter. */
+  viewerId: string;
   /** People inside the selected scope, for the person filter. */
   visiblePeople: ProjectActivityPersonRef[];
   /** The person the report is narrowed to, when any. */

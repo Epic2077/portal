@@ -17,7 +17,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { HrDailyReportView } from "@/components/projects/hr-daily-report-view";
 import { JobsNavigation } from "@/components/projects/jobs-navigation";
 import { PersonAvatar } from "@/components/projects/project-badges";
-import { groupProjectActivityByPerson } from "@/lib/projects/analytics";
+import {
+  getProjectActivityMemberFilterValue,
+  groupProjectActivityByPerson,
+} from "@/lib/projects/analytics";
 import type {
   ProjectActivityAnalyticsData,
   ProjectActivityPerson,
@@ -49,10 +52,11 @@ function createReportHref(orgSlug: string, data: ProjectActivityAnalyticsData) {
     period: data.filters.period,
     date: data.filters.date,
     scope: data.filters.scope,
+    member: getProjectActivityMemberFilterValue(
+      data.selectedMemberId,
+      data.viewerId,
+    ),
   });
-  if (data.filters.member) {
-    query.set("member", data.filters.member);
-  }
   return `/${orgSlug}/tasks/analytics/print?${query.toString()}`;
 }
 
@@ -247,6 +251,10 @@ export function JobsAnalyticsView({
 }) {
   const path = `/${orgSlug}/analytics`;
   const reportHref = createReportHref(orgSlug, data);
+  const memberFilterValue = getProjectActivityMemberFilterValue(
+    data.selectedMemberId,
+    data.viewerId,
+  );
   const people = groupProjectActivityByPerson({
     events: data.events,
     timeEntries: data.timeEntries,
@@ -371,20 +379,23 @@ export function JobsAnalyticsView({
 
           {data.visiblePeople.length > 1 ? (
             <label className="space-y-1 text-[10px] text-muted-foreground">
-              <span>عضو</span>
+              <span>فرد</span>
               <select
                 name="member"
-                key={`${data.filters.scope}:${data.selectedMemberId ?? "all"}`}
-                defaultValue={data.selectedMemberId ?? ""}
+                key={`${data.filters.scope}:${memberFilterValue}`}
+                defaultValue={memberFilterValue}
                 className="h-8 max-w-52 rounded-lg border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="">همه افراد</option>
-                {data.visiblePeople.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.fullName}
-                    {person.department ? ` — ${person.department}` : ""}
-                  </option>
-                ))}
+                <option value="me">گزارش من</option>
+                <option value="all">همه افراد</option>
+                {data.visiblePeople
+                  .filter((person) => person.id !== data.viewerId)
+                  .map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.fullName}
+                      {person.department ? ` — ${person.department}` : ""}
+                    </option>
+                  ))}
               </select>
             </label>
           ) : null}
@@ -397,9 +408,7 @@ export function JobsAnalyticsView({
               view: "analytics",
               period: "daily",
               scope: data.filters.scope,
-              ...(data.filters.member
-                ? { member: data.filters.member }
-                : {}),
+              member: memberFilterValue,
             }).toString()}`}
             className="pb-1.5 text-[10px] text-muted-foreground hover:text-foreground"
           >

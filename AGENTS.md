@@ -459,7 +459,10 @@ Read env through `lib/supabase/env.ts` helpers, not `process.env` inline.
   team (including department managers via
   `20261205120000_project_team_manager_visibility.sql`), and all-scope access
   sees the organization. Its browser print route supports Save as PDF and
-  includes the same per-person breakdown. Apply
+  includes the same per-person breakdown. Reports default to the current user;
+  team/all-scope viewers explicitly select all authorized people or one person,
+  and print preserves the filter. Employees remain limited to their own report.
+  Apply
   `20261203200000_project_activity_analytics.sql` after collaboration to enable
   project/task description snapshots, comment previews and per-user unread
   activity markers.

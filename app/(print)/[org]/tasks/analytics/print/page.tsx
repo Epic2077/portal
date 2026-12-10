@@ -8,7 +8,10 @@ import { PrintButton } from "@/components/forms/print-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getActiveOrganization } from "@/lib/auth/active-org";
 import { getProjectActivityAnalytics } from "@/lib/data/projects";
-import { normalizeProjectActivityFilters } from "@/lib/projects/analytics";
+import {
+  getProjectActivityMemberFilterValue,
+  normalizeProjectActivityFilters,
+} from "@/lib/projects/analytics";
 import { cn } from "@/lib/utils";
 import { requireOrgModule } from "@/lib/org/current";
 
@@ -44,10 +47,11 @@ export default async function JobsAnalyticsPrintPage({
     period: data.filters.period,
     date: data.filters.date,
     scope: data.filters.scope,
+    member: getProjectActivityMemberFilterValue(
+      data.selectedMemberId,
+      data.viewerId,
+    ),
   });
-  if (data.filters.member) {
-    query.set("member", data.filters.member);
-  }
   const printedAt = new Intl.DateTimeFormat("fa-IR", {
     dateStyle: "full",
     timeStyle: "short",

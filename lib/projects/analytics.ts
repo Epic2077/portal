@@ -138,13 +138,29 @@ export function normalizeProjectActivityFilters(
       : "daily";
   const scope: ProjectActivityScope =
     scopeValue === "team" || scopeValue === "all" ? scopeValue : "me";
+  const member =
+    search.member === undefined
+      ? "me"
+      : memberValue === "" || memberValue === "all"
+        ? null
+        : memberValue === "me" || UUID.test(memberValue)
+          ? memberValue
+          : "me";
 
   return {
     period,
     date: isValidIsoDate(dateValue) ? dateValue : todayIso,
     scope,
-    member: UUID.test(memberValue) ? memberValue : null,
+    member,
   };
+}
+
+export function getProjectActivityMemberFilterValue(
+  selectedMemberId: string | null,
+  viewerId: string,
+): string {
+  if (selectedMemberId === null) return "all";
+  return selectedMemberId === viewerId ? "me" : selectedMemberId;
 }
 
 export function getProjectActivityRange(

@@ -196,7 +196,7 @@ function buildNav(
       title: "ناهار — گزارش و لیست روز",
       isActive: false,
       slug: "admin-lunch",
-      url: orgPath("/admin"),
+      url: orgPath("/admin/lunch"),
       tag: SCOPE_TAGS[lunchScope],
     });
   }
