@@ -1,66 +1,27 @@
 import {
   Building2Icon,
-  CalendarClockIcon,
   MessagesSquareIcon,
   PinIcon,
   PinOffIcon,
-  ShieldCheckIcon,
   UtensilsIcon,
   UsersRoundIcon,
   WifiIcon,
 } from "lucide-react";
-
-import {
-  createOrgPost,
-  deleteOrgPost,
-  toggleOrgPostPin,
-} from "@/app/[org]/org/actions";
-import { AdminForm } from "@/components/admin/admin-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { AdminForm } from "@/components/admin/admin-form";
 import KpiCard from "@/components/admin/daily/KPICard";
-import { EventCountdown } from "@/components/org/event-countdown";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { adminFieldClass } from "@/lib/admin/styles";
+
+import {} from "@/lib/org/tags";
+import { formatCount } from "@/lib/format";
+
+import { deleteOrgPost, toggleOrgPostPin } from "@/app/[org]/org/actions";
 import type { OrgBoardData, OrgBoardPost } from "@/lib/data/org-board";
-import {
-  ORG_BOARD_TAGS,
-  ORG_BOARD_TAG_LABELS,
-  type OrgBoardTag,
-} from "@/lib/org/tags";
-import { cn } from "@/lib/utils";
 
-const TAG_STYLES: Record<OrgBoardTag, string> = {
-  urgent: "border-red-500/30 bg-red-500/10 text-red-700",
-  new: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
-  manager: "border-primary/30 bg-primary/10 text-primary",
-  ceo: "border-primary/30 bg-primary/10 text-primary",
-  admin: "border-border bg-muted text-foreground",
-  owner: "border-amber-500/30 bg-amber-500/10 text-amber-700",
-  employee: "border-border bg-muted text-muted-foreground",
-};
+import EventCards from "./enent-cards";
+import MessageBoard from "./message-board";
 
-function formatCount(value: number): string {
-  return new Intl.NumberFormat("fa-IR").format(value);
-}
-
-function formatPostDate(value: string): string {
-  return new Intl.DateTimeFormat("fa-IR-u-nu-latn", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Tehran",
-  }).format(new Date(value));
-}
-
-function formatEventDate(value: string): string {
-  return new Intl.DateTimeFormat("fa-IR", {
-    dateStyle: "full",
-    timeStyle: "short",
-    timeZone: "Asia/Tehran",
-  }).format(new Date(value));
-}
-
-function PostActions({
+export function PostActions({
   post,
   canPost,
   canManage,
@@ -104,59 +65,6 @@ function PostActions({
         </AdminForm>
       ) : null}
     </div>
-  );
-}
-
-function TagBadge({ tag }: { tag: OrgBoardTag }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-        TAG_STYLES[tag],
-      )}
-    >
-      {ORG_BOARD_TAG_LABELS[tag]}
-    </span>
-  );
-}
-
-function PostCard({
-  post,
-  canPost,
-  canManage,
-}: {
-  post: OrgBoardPost;
-  canPost: boolean;
-  canManage: boolean;
-}) {
-  return (
-    <article
-      className={cn(
-        "rounded-xl border bg-card p-4",
-        post.isPinned &&
-          "border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/20",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold leading-6">
-            {post.isPinned ? (
-              <PinIcon className="me-1 inline size-3.5 text-amber-600" />
-            ) : null}
-            {post.title}
-          </h3>
-          {post.tag ? <TagBadge tag={post.tag} /> : null}
-        </div>
-        <PostActions post={post} canPost={canPost} canManage={canManage} />
-      </div>
-      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-foreground/90">
-        {post.body}
-      </p>
-      <p className="mt-3 text-[11px] text-muted-foreground">
-        {post.authorName}
-        {post.isMine ? " (شما)" : ""} · {formatPostDate(post.createdAt)}
-      </p>
-    </article>
   );
 }
 
@@ -211,155 +119,10 @@ export default function OrgBoardView({ data }: { data: OrgBoardData }) {
         />
       </div>
 
-      {data.events.main ? (
-        <section className="overflow-hidden rounded-2xl border border-primary/30 bg-linear-to-bl from-primary/15 via-primary/5 to-transparent p-5">
-          <div className="flex items-center gap-2 text-[11px] font-medium text-primary">
-            <CalendarClockIcon className="size-4" />
-            رویداد اصلی سازمان
-          </div>
-          <h2 className="mt-2 text-xl font-bold leading-8">
-            {data.events.main.title}
-          </h2>
-          {data.events.main.description ? (
-            <p className="mt-1 max-w-2xl whitespace-pre-line text-sm leading-6 text-foreground/90">
-              {data.events.main.description}
-            </p>
-          ) : null}
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            {formatEventDate(data.events.main.startsAt)}
-          </p>
-          <div className="mt-4">
-            <EventCountdown startsAt={data.events.main.startsAt} />
-          </div>
-        </section>
-      ) : null}
+      {/* events */}
+      <EventCards data={data.events} />
 
-      {data.events.others.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold">رویدادهای پیش رو</h2>
-          <div className="space-y-2">
-            {data.events.others.map((event) => (
-              <div
-                key={event.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{event.title}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {formatEventDate(event.startsAt)}
-                  </p>
-                </div>
-                <EventCountdown startsAt={event.startsAt} compact />
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {!data.available ? (
-        <SetupHint />
-      ) : (
-        <>
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <PinIcon className="size-4 text-amber-600" />
-              <h2 className="text-sm font-semibold">پیام‌های سنجاق‌شده</h2>
-            </div>
-            {data.pinned.length === 0 ? (
-              <p className="rounded-xl border border-dashed bg-muted/20 p-4 text-xs text-muted-foreground">
-                هنوز پیامی سنجاق نشده است. مدیران سیستم می‌توانند پیام‌های مهم
-                را سنجاق کنند.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {data.pinned.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    canPost={data.canPost}
-                    canManage={data.canManage}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <MessagesSquareIcon className="size-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold">پیام‌های تازه</h2>
-            </div>
-            {data.posts.length === 0 ? (
-              <p className="rounded-xl border border-dashed bg-muted/20 p-4 text-xs text-muted-foreground">
-                هنوز پیامی روی برد ثبت نشده است.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {data.posts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    canPost={data.canPost}
-                    canManage={data.canManage}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3 rounded-xl border bg-card p-4">
-            <div className="flex items-center gap-2">
-              <ShieldCheckIcon className="size-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold">پیام تازه</h2>
-            </div>
-            {data.canPost ? (
-              <AdminForm
-                action={createOrgPost}
-                submitLabel="ثبت روی برد"
-                className="space-y-3"
-              >
-                <Input
-                  name="title"
-                  placeholder="عنوان کوتاه (مثلاً: جلسه عمومی هفته آینده)"
-                  maxLength={120}
-                  required
-                />
-                <textarea
-                  name="body"
-                  rows={3}
-                  maxLength={4000}
-                  required
-                  placeholder="متن پیام…"
-                  className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                />
-                <label className="block space-y-1 text-xs">
-                  <span className="text-muted-foreground">برچسب پیام</span>
-                  <select
-                    name="tag"
-                    defaultValue="new"
-                    className={`${adminFieldClass} max-w-56 text-xs`}
-                  >
-                    {ORG_BOARD_TAGS.map((tag) => (
-                      <option key={tag} value={tag}>
-                        {ORG_BOARD_TAG_LABELS[tag]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="text-[11px] text-muted-foreground">
-                  پیام برای همه کارکنان دیده می‌شود. سنجاق کردن در اختیار
-                  مدیران سیستم است.
-                </p>
-              </AdminForm>
-            ) : (
-              <p className="rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                ثبت پیام روی برد سازمان فقط برای مدیران تیم، مدیرعامل و مدیران
-                سیستم مجاز است. برای دریافت دسترسی با مالک سامانه تماس بگیرید.
-              </p>
-            )}
-          </section>
-        </>
-      )}
+      {!data.available ? <SetupHint /> : <MessageBoard data={data} />}
     </div>
   );
 }
