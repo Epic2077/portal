@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { readOrgBranding } from "@/lib/auth/active-org";
 import { currentOrganizationId, orgBasePath } from "@/lib/auth/org-path";
-import { getMyAccess } from "@/lib/auth/permissions";
+import { getMyAccessForOrg } from "@/lib/auth/permissions";
 import { getCurrentProfile } from "@/lib/auth/session";
 import {
   readOrgHome,
@@ -39,14 +39,14 @@ export type OrgSettingsData = {
  * default); the row itself is readable by any member, hence the explicit guard.
  */
 export async function getOrgSettings(): Promise<OrgSettingsData> {
-  const access = await getMyAccess();
-  if (access.scopes["org.manage"] !== "all") {
-    redirect((await orgBasePath()) || "/orgs");
-  }
-
   const organizationId = await currentOrganizationId();
   if (!organizationId) {
     redirect("/orgs");
+  }
+
+  const access = await getMyAccessForOrg(organizationId);
+  if (access.scopes["org.manage"] !== "all") {
+    redirect((await orgBasePath()) || "/orgs");
   }
 
   const supabase = await createClient();

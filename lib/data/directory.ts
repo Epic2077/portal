@@ -1,6 +1,6 @@
 import "server-only";
 
-import { requireCapability } from "@/lib/auth/permissions";
+import { requireOrgCapability } from "@/lib/auth/permissions";
 import { currentOrganizationId } from "@/lib/auth/org-path";
 import { toAppRole } from "@/lib/auth/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -51,13 +51,14 @@ export async function getDirectory({
 }: {
   q?: string;
 } = {}): Promise<DirectoryData> {
-  const access = await requireCapability("directory.view");
-  const admin = createAdminClient();
   const orgId = await currentOrganizationId();
 
   if (!orgId) {
     return { q: "", teamNames: [], team: [], everyone: [], total: 0 };
   }
+
+  const access = await requireOrgCapability(orgId, "directory.view");
+  const admin = createAdminClient();
 
   const membersResult = await admin
     .from("organization_members")

@@ -7,7 +7,7 @@ import { PaletteIcon, SparklesIcon } from "lucide-react";
 import { AdminForm } from "@/components/admin/admin-form";
 import { OrgDangerZone } from "@/components/admin/org-danger-zone";
 import { Input } from "@/components/ui/input";
-import { getMyAccess } from "@/lib/auth/permissions";
+import { getMyAccessForOrg } from "@/lib/auth/permissions";
 import { getOrgSettings } from "@/lib/data/admin-org-settings";
 import { ORG_INDUSTRIES, ORG_MODULES } from "@/lib/org/modules";
 
@@ -31,7 +31,7 @@ async function SettingsView() {
   await connection();
 
   const org = await getOrgSettings();
-  const access = await getMyAccess();
+  const access = await getMyAccessForOrg(org.id);
   const canManageAccess = access.scopes["permissions.manage"] !== "none";
   const logo = org.logoUrl ?? "/logo/logo.png";
 
