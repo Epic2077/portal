@@ -7,7 +7,7 @@ import { requireOrgModule } from "@/lib/org/current";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * The day list now lives on the lunch tab (`/admin?view=daily`); this keeps
+ * The day list now lives on the lunch tab (`/admin/lunch?view=daily`); this keeps
  * old bookmarks working.
  */
 export default async function LegacyDailyLunchPage({
@@ -27,5 +27,5 @@ export default async function LegacyDailyLunchPage({
     if (first) search.set(key, first);
   }
 
-  redirect(`${base}/admin?${search.toString()}`);
+  redirect(`${base}/admin/lunch?${search.toString()}`);
 }

@@ -125,7 +125,7 @@ function LunchTabs({
           {
             id: "daily" as const,
             label: "لیست روز و رزرو",
-            href: `${base}/admin?view=daily`,
+            href: `${base}/admin/lunch?view=daily`,
             icon: ListChecksIcon,
           },
         ]
@@ -232,7 +232,7 @@ async function ReportView({ searchParams }: { searchParams: SearchParams }) {
 
           <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs">
             <Link
-              href={`${base}/admin?y=${prev.year}&m=${prev.month}${departmentQuery}`}
+              href={`${base}/admin/lunch?y=${prev.year}&m=${prev.month}${departmentQuery}`}
               className="rounded-md p-1 hover:bg-muted"
               aria-label="ماه قبل"
             >
@@ -242,7 +242,7 @@ async function ReportView({ searchParams }: { searchParams: SearchParams }) {
               {getPersianMonthYearTitle(year, month)}
             </span>
             <Link
-              href={`${base}/admin?y=${next.year}&m=${next.month}${departmentQuery}`}
+              href={`${base}/admin/lunch?y=${next.year}&m=${next.month}${departmentQuery}`}
               className="rounded-md p-1 hover:bg-muted"
               aria-label="ماه بعد"
             >

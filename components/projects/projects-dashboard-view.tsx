@@ -1,22 +1,13 @@
 import Link from "next/link";
-import {
-  ArchiveIcon,
-  BriefcaseIcon,
-  FilterIcon,
-  ListTodoIcon,
-  PlusIcon,
-  SearchIcon,
-  UsersIcon,
-} from "lucide-react";
+import { BriefcaseIcon, FilterIcon, PlusIcon, SearchIcon } from "lucide-react";
 
 import { FilterPanel } from "@/components/projects/adaptive-section";
 import { ProjectTimerPanel } from "@/components/projects/project-timer-panel";
-import { StatsDisclosure } from "@/components/projects/stats-disclosure";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ProjectsDashboardData } from "@/lib/projects/types";
 import { cn } from "@/lib/utils";
-import StatCard from "./project-dashboard/stat-card";
+
 import ProjectCard from "./project-dashboard/project-card";
 import ProjectStats from "./project-dashboard/project-stats";
 

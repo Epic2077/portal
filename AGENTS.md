@@ -111,7 +111,7 @@ app/
                              (reports.lunch; guests stay lunch.manage)
     menu/                    weekly menu, overrides, price/window (menu.manage)
     services/                service report + catalogue CRUD (services.manage)
-    daily/                   legacy route → /admin?view=daily; /export CSV
+    daily/                   legacy route → /admin/lunch?view=daily; /export CSV
     team/                    team activity feed (team.activity)
     users/                   «کاربران و دسترسی»: one tab with ?view=accounts
                              (account CRUD, users.view/users.manage), ?view=members
@@ -162,31 +162,31 @@ plan.md                     delivered-feature log; dashboard_plans.md is roadmap
 
 ### Feature modules
 
-| Module (UI)                 | Route / entry                               | Capability                                                | Loader → actions                                                       |
-| --------------------------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| راه‌اندازی سازمان            | `/orgs/new` (creation), `/[org]/onboarding` (re-run) | `org.manage` (`all`)                              | `app/orgs/new/actions.ts` + `app/[org]/onboarding/actions.ts` → settings `modules`/profile |
-| ناهار (lunch booking)       | `/[org]/?tab=lunch`                         | `lunch.view`                                              | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                           |
-| سرویس‌ها (coffee, tea, …)   | `/[org]/?tab=services`                      | `services.view`                                           | `lib/data/services.ts` → `lib/services/actions.ts`                     |
-| کانفیگ (V2Ray)              | `/[org]/?tab=config`                        | `config.view`                                             | `lib/data/digital.ts` → `lib/digital/actions.ts`                       |
-| فرم‌ها و درخواست‌ها          | `/[org]/forms`, `/new`, `/[id]`, `/[id]/print` | `forms.view`                                           | `lib/data/forms.ts` → `lib/forms/actions.ts`                           |
-| تأیید و بررسی فرم‌ها        | same pages (action panels)                   | `forms.approve` / `forms.review`                          | RPCs `decide_form_manager`, `decide_form`                              |
-| مدیریت فرم‌ها               | `/[org]/admin/forms`                         | `forms.manage`                                            | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`               |
-| پروژه‌ها                    | `/[org]/projects`, `/new`, `/[id]`           | `projects.view` (self/team/all)                           | `lib/data/projects.ts` → `lib/projects/actions.ts`                     |
-| کارهای من                   | `/[org]/tasks`                               | `projects.view`                                           | `lib/data/projects.ts`                                                 |
-| تحلیل کارها + روزنگار      | `/[org]/analytics`, `/[org]/tasks/analytics/print` | `projects.view`                                | `lib/data/projects.ts` → `lib/projects/analytics.ts` (per-person grouping) |
-| مدیریت همه پروژه‌ها          | same project pages                           | `projects.manage` (`all`)                                 | RPCs `update_project`, `set_project_archived`, member RPCs             |
-| برد سازمان                  | `/[org]/org`                                | `org.board.view` / `org.board.post` / `org.board.manage`  | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                   |
-| همکاران (directory)         | `/[org]/directory`                          | `directory.view`                                          | `lib/data/directory.ts`                                                |
-| گزارش و لیست روز ناهار     | `/[org]/admin` (`?view=daily`), `…/daily/export` | `reports.lunch` (+ `lunch.manage` for guests)        | `lib/data/admin-report.ts`, `lib/data/admin-daily.ts` → `app/[org]/admin/daily/actions.ts` |
-| منو و تنظیمات ناهار         | `/[org]/admin/menu`                         | `menu.manage`                                             | `lib/data/admin-menu.ts` → page actions                                |
-| گزارش و مدیریت سرویس‌ها     | `/[org]/admin/services`                     | `reports.services` / `services.manage`                    | `lib/data/admin-services.ts` → page actions                            |
-| فعالیت تیم                  | `/[org]/admin/team`                         | `team.activity`                                           | `lib/data/team-activity.ts`                                            |
-| کاربران و دسترسی            | `/[org]/admin/users` (`?view=accounts|members|access`), `…/export` | `users.view`/`users.manage`, `org.members.*`, `permissions.manage`/`teams.manage` | `lib/data/admin-users.ts`, `admin-members.ts`, `admin-permissions.ts` → page actions |
-| تنظیمات سازمان              | `/[org]/admin/settings`                     | `org.manage`                                              | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts` |
-| پذیرش دعوت                  | `/join/[token]`                             | invite token holder (public)                              | `app/join/actions.ts` → self-signup + `accept_organization_invite()`   |
-| دسترسی‌ها، تیم‌ها، افراد    | `/[org]/admin/users?view=access`, `/permissions/teams|people/…` | `permissions.manage` / `teams.manage`       | `lib/data/admin-permissions.ts`                                        |
-| کانفیگ‌ها (admin)           | `/[org]/admin/config`                       | `digital.manage`                                          | `lib/data/digital.ts` → page actions                                   |
-| مدیریت رویدادها             | `/[org]/admin/events`                       | `org.events.manage`                                       | `lib/data/admin-events.ts` → `app/[org]/admin/events/actions.ts`       |
+| Module (UI)               | Route / entry                                         | Capability                                               | Loader → actions                                                                           |
+| ------------------------- | ----------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| راه‌اندازی سازمان         | `/orgs/new` (creation), `/[org]/onboarding` (re-run)  | `org.manage` (`all`)                                     | `app/orgs/new/actions.ts` + `app/[org]/onboarding/actions.ts` → settings `modules`/profile |
+| ناهار (lunch booking)     | `/[org]/?tab=lunch`                                   | `lunch.view`                                             | `lib/data/lunch.ts` → `lib/lunch/actions.ts`                                               |
+| سرویس‌ها (coffee, tea, …) | `/[org]/?tab=services`                                | `services.view`                                          | `lib/data/services.ts` → `lib/services/actions.ts`                                         |
+| کانفیگ (V2Ray)            | `/[org]/?tab=config`                                  | `config.view`                                            | `lib/data/digital.ts` → `lib/digital/actions.ts`                                           |
+| فرم‌ها و درخواست‌ها       | `/[org]/forms`, `/new`, `/[id]`, `/[id]/print`        | `forms.view`                                             | `lib/data/forms.ts` → `lib/forms/actions.ts`                                               |
+| تأیید و بررسی فرم‌ها      | same pages (action panels)                            | `forms.approve` / `forms.review`                         | RPCs `decide_form_manager`, `decide_form`                                                  |
+| مدیریت فرم‌ها             | `/[org]/admin/forms`                                  | `forms.manage`                                           | `lib/data/forms.ts` → `app/[org]/admin/forms/actions.ts`                                   |
+| پروژه‌ها                  | `/[org]/projects`, `/new`, `/[id]`                    | `projects.view` (self/team/all)                          | `lib/data/projects.ts` → `lib/projects/actions.ts`                                         |
+| کارهای من                 | `/[org]/tasks`                                        | `projects.view`                                          | `lib/data/projects.ts`                                                                     |
+| تحلیل کارها + روزنگار     | `/[org]/analytics`, `/[org]/tasks/analytics/print`    | `projects.view`                                          | `lib/data/projects.ts` → `lib/projects/analytics.ts` (per-person grouping)                 |
+| مدیریت همه پروژه‌ها       | same project pages                                    | `projects.manage` (`all`)                                | RPCs `update_project`, `set_project_archived`, member RPCs                                 |
+| برد سازمان                | `/[org]/org`                                          | `org.board.view` / `org.board.post` / `org.board.manage` | `lib/data/org-board.ts` → `app/[org]/org/actions.ts`                                       |
+| همکاران (directory)       | `/[org]/directory`                                    | `directory.view`                                         | `lib/data/directory.ts`                                                                    |
+| گزارش و لیست روز ناهار    | `/[org]/admin` (`?view=daily`), `…/daily/export`      | `reports.lunch` (+ `lunch.manage` for guests)            | `lib/data/admin-report.ts`, `lib/data/admin-daily.ts` → `app/[org]/admin/daily/actions.ts` |
+| منو و تنظیمات ناهار       | `/[org]/admin/menu`                                   | `menu.manage`                                            | `lib/data/admin-menu.ts` → page actions                                                    |
+| گزارش و مدیریت سرویس‌ها   | `/[org]/admin/services`                               | `reports.services` / `services.manage`                   | `lib/data/admin-services.ts` → page actions                                                |
+| فعالیت تیم                | `/[org]/admin/team`                                   | `team.activity`                                          | `lib/data/team-activity.ts`                                                                |
+| کاربران و دسترسی          | `/[org]/admin/users` (`?view=accounts                 | members                                                  | access`), `…/export`                                                                       | `users.view`/`users.manage`, `org.members.*`, `permissions.manage`/`teams.manage` | `lib/data/admin-users.ts`, `admin-members.ts`, `admin-permissions.ts` → page actions |
+| تنظیمات سازمان            | `/[org]/admin/settings`                               | `org.manage`                                             | `lib/data/admin-org-settings.ts` → `app/[org]/admin/settings/actions.ts`                   |
+| پذیرش دعوت                | `/join/[token]`                                       | invite token holder (public)                             | `app/join/actions.ts` → self-signup + `accept_organization_invite()`                       |
+| دسترسی‌ها، تیم‌ها، افراد  | `/[org]/admin/users?view=access`, `/permissions/teams | people/…`                                                | `permissions.manage` / `teams.manage`                                                      | `lib/data/admin-permissions.ts`                                                   |
+| کانفیگ‌ها (admin)         | `/[org]/admin/config`                                 | `digital.manage`                                         | `lib/data/digital.ts` → page actions                                                       |
+| مدیریت رویدادها           | `/[org]/admin/events`                                 | `org.events.manage`                                      | `lib/data/admin-events.ts` → `app/[org]/admin/events/actions.ts`                           |
 
 ## 5. Auth & access model
 
@@ -282,7 +282,7 @@ role → team → team-manager → person exception. Grants widen (widest wins);
   `permissions.manage` holders; non-owners see a “ask the owner” hint instead.
   **People and access are one admin tab** at `/[org]/admin/users` with
   `?view=accounts | members | access`: accounts (users.view/users.manage),
-  members + invite links (org.members.*) and the role matrix, teams and person
+  members + invite links (org.members.\*) and the role matrix, teams and person
   exceptions (`permissions.manage`; team/person detail pages keep
   `teams.manage`). Each view keeps its own
   capability guard and the sidebar shows a single «کاربران و دسترسی» entry;
