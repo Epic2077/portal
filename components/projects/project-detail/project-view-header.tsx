@@ -1,14 +1,19 @@
 import { Badge } from "@/components/ui/badge";
-import { ProjectDetail } from "@/lib/projects/types";
+import {
+  ProjectDetail,
+  ProjectTaskFilters,
+} from "@/lib/projects/types";
 import { cn, formatDateTime } from "@/lib/utils";
 import { ChevronLeftIcon, ListTodoIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { PersonAvatar } from "../project-badges";
 import { buttonVariants } from "@/components/ui/button";
+import { createProjectTaskFilterParams } from "@/lib/projects/task-filters";
 
 interface ProjectDetailHeaderProps {
   orgSlug: string;
   detail: ProjectDetail;
+  filters: ProjectTaskFilters;
   done: number;
   total: number;
   percent: number;
@@ -17,10 +22,14 @@ interface ProjectDetailHeaderProps {
 export default function ProjectDetailHeader({
   orgSlug,
   detail,
+  filters,
   total,
   percent,
   done,
 }: ProjectDetailHeaderProps) {
+  const taskParams = createProjectTaskFilterParams(filters);
+  taskParams.set("project", detail.project.id);
+
   return (
     <header className="space-y-2.5 border-b pb-3">
       <nav className="flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -112,7 +121,7 @@ export default function ProjectDetailHeader({
         </div>
 
         <Link
-          href={`/${orgSlug}/tasks?project=${detail.project.id}`}
+          href={`/${orgSlug}/tasks?${taskParams.toString()}`}
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
             "h-8",

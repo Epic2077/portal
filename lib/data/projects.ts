@@ -3,10 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 
-import {
-  addDaysToIsoDate,
-  getTodayIsoDate,
-} from "@/components/shared/persian-calendar";
+import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import { currentOrganizationId } from "@/lib/auth/org-path";
 import { getMyAccess } from "@/lib/auth/permissions";
 import { toAppRole } from "@/lib/auth/roles";
@@ -55,6 +52,7 @@ import {
   daysLateFrom,
   type HrTaskInfo,
 } from "@/lib/projects/analytics";
+import { filterProjectTasks } from "@/lib/projects/task-filters";
 import type { Database, Json } from "@/lib/supabase/types";
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
@@ -2467,6 +2465,7 @@ export async function getMyTasks(
       unreadActivityAvailable: false,
       filters,
       tasks: [],
+      assignees: [],
       projects: [],
       stats: { open: 0, overdue: 0, today: 0, done: 0 },
       canUseTeamScope: false,
@@ -2648,39 +2647,16 @@ export async function getMyTasks(
     };
   });
   const scopedOpen = scoped.filter((task) => task.status !== "done");
-  const weekEnd = addDaysToIsoDate(todayIso, 7);
-
-  const tasks = sortTasks(
-    scoped.filter((task) => {
-      if (filters.status === "open") {
-        if (task.status === "done") return false;
-      } else if (filters.status !== "all" && task.status !== filters.status) {
-        return false;
-      }
-
-      if (filters.priority !== "all" && task.priority !== filters.priority) {
-        return false;
-      }
-
-      if (filters.due === "overdue") {
-        if (!task.dueDate || task.dueDate >= todayIso) return false;
-      } else if (filters.due === "today") {
-        if (task.dueDate !== todayIso) return false;
-      } else if (filters.due === "week") {
-        if (
-          !task.dueDate ||
-          task.dueDate < todayIso ||
-          task.dueDate > weekEnd
-        ) {
-          return false;
-        }
-      } else if (filters.due === "none") {
-        if (task.dueDate) return false;
-      }
-
-      return matchesQuery(filters.q, [task.title, task.description]);
-    }),
+  const assigneeOptions = new Map<string, ProjectTaskAssignee>();
+  for (const task of scoped) {
+    for (const assignee of task.assignees) {
+      assigneeOptions.set(`${assignee.kind}:${assignee.id}`, assignee);
+    }
+  }
+  const assignees = [...assigneeOptions.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, "fa"),
   );
+  const tasks = sortTasks(filterProjectTasks(scoped, filters, todayIso));
   const mentionNotifications =
     await loadProjectTaskMentionNotifications(supabase, directory);
 
@@ -2691,6 +2667,7 @@ export async function getMyTasks(
     unreadActivityAvailable: commentPreviews.unreadActivityAvailable,
     filters: { ...filters, scope },
     tasks,
+    assignees,
     projects: projects.map(({ id, name }) => ({ id, name })),
     stats: {
       open: scopedOpen.length,

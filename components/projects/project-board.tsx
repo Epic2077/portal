@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -12,26 +12,22 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { SearchIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { TaskCardPreview } from "@/components/projects/board-task-card";
-import { Input } from "@/components/ui/input";
+import { ProjectTaskFilterPanel } from "@/components/projects/project-task-filter-panel";
 import { setProjectTaskStatus } from "@/lib/projects/actions";
 import {
-  PROJECT_PRIORITIES,
-  PROJECT_PRIORITY_LABELS,
   type ProjectColumn,
   type ProjectPersonPreview,
-  type ProjectPriority,
+  type ProjectTaskAssignee,
+  type ProjectTaskFilters,
   type ProjectTaskItem,
   type ProjectTeamOption,
 } from "@/lib/projects/types";
+import { filterProjectTasks } from "@/lib/projects/task-filters";
 import { cn } from "@/lib/utils";
 import BoardColumn from "./board/board-column";
-
-const selectClass =
-  "h-8 rounded-lg border border-input bg-transparent px-2 text-[11px] outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function ProjectBoard({
   projectId,
@@ -45,6 +41,7 @@ export function ProjectBoard({
   canManage,
   viewerId,
   workflowAvailable,
+  filters,
 }: {
   projectId: string;
   orgSlug: string;
@@ -57,17 +54,13 @@ export function ProjectBoard({
   canManage: boolean;
   viewerId: string;
   workflowAvailable: boolean;
+  filters: ProjectTaskFilters;
 }) {
-  const [query, setQuery] = useState("");
-  const [priority, setPriority] = useState<"all" | ProjectPriority>("all");
-  const [assignee, setAssignee] = useState("all");
   const [mobileColumnId, setMobileColumnId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<
     Record<string, { fromColumnId: string; toColumn: ProjectColumn }>
   >({});
-  const deferredQuery = useDeferredValue(query);
-
   const merged = useMemo(
     () =>
       tasks.map((task) => {
@@ -84,29 +77,22 @@ export function ProjectBoard({
     [tasks, overrides],
   );
 
-  const filtered = useMemo(() => {
-    const needle = deferredQuery.trim().toLocaleLowerCase("fa");
-
-    return merged.filter((task) => {
-      if (priority !== "all" && task.priority !== priority) return false;
-      if (assignee !== "all") {
-        const [kind, id] = assignee.split(":", 2);
-        const matchesUser =
-          kind === "user" && task.assignedUserIds.includes(id);
-        const matchesTeam =
-          kind === "team" && task.assignedTeamIds.includes(id);
-        if (!matchesUser && !matchesTeam) return false;
-      }
-      if (needle) {
-        const haystack =
-          `${task.title} ${task.description ?? ""} ${task.assignees.map((item) => item.name).join(" ")}`.toLocaleLowerCase(
-            "fa",
-          );
-        if (!haystack.includes(needle)) return false;
-      }
-      return true;
-    });
-  }, [merged, deferredQuery, priority, assignee]);
+  const filtered = useMemo(
+    () => filterProjectTasks(merged, filters, todayIso),
+    [merged, filters, todayIso],
+  );
+  const assignees: ProjectTaskAssignee[] = [
+    ...people.map((person) => ({
+      kind: "user" as const,
+      id: person.id,
+      name: person.fullName,
+    })),
+    ...teams.map((team) => ({
+      kind: "team" as const,
+      id: team.id,
+      name: team.name,
+    })),
+  ];
 
   const firstPopulatedColumn =
     columns.find((column) =>
@@ -178,79 +164,17 @@ export function ProjectBoard({
     void moveTask(task, targetColumn);
   }
 
-  const activeFilters =
-    (query ? 1 : 0) +
-    (priority !== "all" ? 1 : 0) +
-    (assignee !== "all" ? 1 : 0);
-
   return (
     <section aria-label="تخته کارها" className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-2.5 py-2">
-        <div className="relative min-w-40 flex-1">
-          <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="جستجو در کارها…"
-            aria-label="جستجو در کارها"
-            className="h-8 ps-8 text-xs"
-          />
-        </div>
-
-        <select
-          value={assignee}
-          onChange={(event) => setAssignee(event.target.value)}
-          className={selectClass}
-          aria-label="مسئول یا تیم"
-        >
-          <option value="all">همه مسئول‌ها</option>
-          {people.map((person) => (
-            <option key={person.id} value={`user:${person.id}`}>
-              {person.fullName}
-            </option>
-          ))}
-          {teams.map((team) => (
-            <option key={team.id} value={`team:${team.id}`}>
-              تیم {team.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={priority}
-          onChange={(event) =>
-            setPriority(event.target.value as "all" | ProjectPriority)
-          }
-          className={selectClass}
-          aria-label="اولویت"
-        >
-          <option value="all">همه اولویت‌ها</option>
-          {PROJECT_PRIORITIES.map((value) => (
-            <option key={value} value={value}>
-              {PROJECT_PRIORITY_LABELS[value]}
-            </option>
-          ))}
-        </select>
-
-        {activeFilters > 0 ? (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setPriority("all");
-              setAssignee("all");
-            }}
-            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <XIcon className="size-3" />
-            پاک کردن
-          </button>
-        ) : null}
-
-        <span className="ms-auto text-[10px] tabular-nums text-muted-foreground">
-          {filtered.length} کار
-        </span>
-      </div>
+      <ProjectTaskFilterPanel
+        action={`/${orgSlug}/projects/${projectId}`}
+        clearHref={`/${orgSlug}/projects/${projectId}`}
+        filters={filters}
+        assignees={assignees}
+      />
+      <p className="text-[10px] text-muted-foreground">
+        {filtered.length} کار با فیلترهای انتخاب‌شده
+      </p>
 
       <p className="text-[10px] text-muted-foreground md:hidden">
         ستون را انتخاب کنید؛ برای انتقال کار، وضعیت آن را از روی کارت تغییر

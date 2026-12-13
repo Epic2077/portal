@@ -356,6 +356,15 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 - Any date the user picks (events, schedules) uses
   `components/shared/shamsi-date-picker.tsx`: Shamsi or Gregorian, writing the
   same hidden ISO value that server actions expect. Times are Tehran wall-clock.
+- Project task filters are shared by the cross-project task list and project
+  boards. Keep the common `q`, `status`, `priority`, `due`, and `assignee` query
+  parameters normalized in `lib/projects/task-filters.ts`, render them through
+  `components/projects/project-task-filter-panel.tsx`, and use the shared
+  predicate for task filtering. The URL is the source of truth so filters
+  survive refreshes and navigation between a project board and «کارهای من».
+  Keep project-dashboard filters and analytics/report filters specific to their
+  own entities rather than folding them into the task-filter schema. Server-side
+  task visibility and authorization remain enforced independently of UI filters.
 
 ## 8. Database & migrations
 

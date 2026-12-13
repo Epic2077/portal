@@ -5,10 +5,8 @@ import { connection } from "next/server";
 import { MyTasksView } from "@/components/projects/my-tasks-view";
 import { getMyTasks } from "@/lib/data/projects";
 import { requireOrgModule } from "@/lib/org/current";
-import {
-  isProjectPriority,
-  type MyTasksFilters,
-} from "@/lib/projects/types";
+import type { MyTasksFilters } from "@/lib/projects/types";
+import { normalizeProjectTaskFilters } from "@/lib/projects/task-filters";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -21,29 +19,10 @@ function one(value: string | string[] | undefined): string {
 function parseFilters(
   params: Record<string, string | string[] | undefined>,
 ): MyTasksFilters {
-  const status = one(params.status);
-  const priority = one(params.priority);
-  const due = one(params.due);
   const scope = one(params.scope);
 
   return {
-    q: one(params.q).trim().slice(0, 120),
-    status:
-      status === "open" ||
-      status === "all" ||
-      status === "todo" ||
-      status === "doing" ||
-      status === "done"
-        ? status
-        : "all",
-    priority: isProjectPriority(priority) ? priority : "all",
-    due:
-      due === "overdue" ||
-      due === "today" ||
-      due === "week" ||
-      due === "none"
-        ? due
-        : "any",
+    ...normalizeProjectTaskFilters(params),
     project: (() => {
       const project = one(params.project);
       return UUID.test(project) ? project : "all";

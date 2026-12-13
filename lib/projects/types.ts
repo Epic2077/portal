@@ -375,11 +375,15 @@ export type ProjectTaskCollaborationData = {
   todayIso: string;
 };
 
-export type MyTasksFilters = {
+export type ProjectTaskFilters = {
   q: string;
   status: "open" | "todo" | "doing" | "done" | "all";
   priority: "all" | ProjectPriority;
   due: "any" | "overdue" | "today" | "week" | "none";
+  assignee: string;
+};
+
+export type MyTasksFilters = ProjectTaskFilters & {
   project: string;
   scope: "me" | "team" | "all";
 };
@@ -391,6 +395,7 @@ export type MyTasksData = {
   unreadActivityAvailable: boolean;
   filters: MyTasksFilters;
   tasks: ProjectTaskItem[];
+  assignees: ProjectTaskAssignee[];
   projects: { id: string; name: string }[];
   mentionNotificationsAvailable: boolean;
   mentionNotifications: ProjectTaskMentionNotification[];
@@ -617,7 +622,7 @@ export function taskDueState(
 }
 
 export const PROJECT_DUE_FILTER_LABELS: Record<
-  MyTasksFilters["due"],
+  ProjectTaskFilters["due"],
   string
 > = {
   any: "همه مهلت‌ها",

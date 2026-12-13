@@ -3,7 +3,7 @@ import { ChevronDownIcon, UsersIcon } from "lucide-react";
 import { ProjectColumnsManager } from "@/components/projects/project-columns-manager";
 import { ProjectBoard } from "@/components/projects/project-board";
 
-import type { ProjectDetail } from "@/lib/projects/types";
+import type { ProjectDetail, ProjectTaskFilters } from "@/lib/projects/types";
 import MembersCard from "./project-detail/member-card";
 import ProgressSummary from "./project-detail/progress-summary";
 import { ProjectSettingsCard } from "./project-detail/project-setting-card";
@@ -12,9 +12,11 @@ import ProjectDetailHeader from "./project-detail/project-view-header";
 export function ProjectDetailView({
   detail,
   orgSlug,
+  filters,
 }: {
   detail: ProjectDetail;
   orgSlug: string;
+  filters: ProjectTaskFilters;
 }) {
   const total = detail.tasks.length;
   const done = detail.tasks.filter((task) => task.status === "done").length;
@@ -33,6 +35,7 @@ export function ProjectDetailView({
         detail={detail}
         done={done}
         orgSlug={orgSlug}
+        filters={filters}
         percent={percent}
         total={total}
       />
@@ -73,6 +76,7 @@ export function ProjectDetailView({
         canManage={detail.canManage}
         viewerId={detail.viewerId}
         workflowAvailable={detail.workflowAvailable}
+        filters={filters}
       />
 
       <details
