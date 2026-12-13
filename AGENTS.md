@@ -328,12 +328,17 @@ role → team → team-manager → person exception. Grants widen (widest wins);
 - Dates are Postgres `date` for the Tehran calendar day; convert with
   `components/shared/persian-calendar.tsx`. Use `today_tehran`/`can_reserve`
   semantics — do not reimplement booking rules in JS alone.
-- Same-day lunch bookings exist only on `/admin/daily`: `can_manage_reservation_day`
-  allows today until 11:00 Tehran (`before_lunch_cutoff()`) for anyone who can
-  open the page (`reports.lunch`; `lunch.manage` additionally covers guests).
-  The employee home tab and self-service stay on `min_lead_days`. Mirror the
-  cutoff with `isBeforeTehranHour(11)`; scoped staff inserts/deletes go through
-  `can_view_user(..., 'reports.lunch')`.
+- For roles other than `admin`/`owner`, same-day lunch bookings exist only on
+  `/admin/daily`: `can_manage_reservation_day` allows today until 11:00 Tehran
+  (`before_lunch_cutoff()`) for anyone who can open the page (`reports.lunch`;
+  `lunch.manage` additionally covers guests).
+  On the employee home tab, `admin` («مدیر سیستم») and `owner` can reserve on
+  any available date, including past dates; all other roles stay on
+  `min_lead_days`. In `/admin/lunch?view=daily`, admins and owners can also
+  select past dates and reserve for employees on explicitly closed menu dates;
+  Friday/no-menu and guest rules remain unchanged. Mirror these rules in UI
+  and SQL; scoped staff
+  inserts/deletes go through `can_view_user(..., 'reports.lunch')`.
 
 ## 7. UI conventions
 

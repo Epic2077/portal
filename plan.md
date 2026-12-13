@@ -323,6 +323,13 @@ category_id, mode, scope)` plus the `access_capabilities` catalogue and the
 - `lib/data/admin-daily.ts` and `components/admin/daily/*` mirror the cutoff
   with `isBeforeTehranHour(11)`; after 11:00 the reserve button is disabled and
   the page explains why.
+- The employee lunch dashboard gives `admin` («مدیر سیستم») and `owner`
+  unrestricted booking dates, including past dates; SQL keeps Friday, closed,
+  menu and category checks in force. Other roles retain their configured
+  booking window.
+- The daily lunch view lets admins/owners select any date and reserve for
+  employees on past or explicitly closed menu dates; Friday/no-menu days and
+  guest booking retain their existing restrictions.
 
 ## Organizations — Phase 0 foundation (parts 1–2)
 

@@ -10,6 +10,7 @@ export type LunchMonthData = {
   year: number;
   month: number;
   monthTitle: string;
+  hasUnlimitedBookingWindow: boolean;
   pricePerDayIrt: number;
   weeklyMenu: Record<number, DailyMeal>;
   overrides: Record<string, DailyMeal>;

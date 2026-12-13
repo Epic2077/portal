@@ -32,21 +32,25 @@ function resolveLockReason({
   hasMeal,
   isClosed,
   window,
+  hasUnlimitedBookingWindow,
 }: {
   isoDate: string;
   isFriday: boolean;
   hasMeal: boolean;
   isClosed: boolean;
   window: WindowRange;
+  hasUnlimitedBookingWindow: boolean;
 }): LockReason | null {
   if (isFriday) return "friday";
   if (isClosed) return "closed";
   if (!hasMeal) return "no-menu";
-  if (isoDate < window.today) return "past";
-  if (isoDate < window.from) {
-    return isoDate === window.today ? "today" : "not-open";
+  if (!hasUnlimitedBookingWindow) {
+    if (isoDate < window.today) return "past";
+    if (isoDate < window.from) {
+      return isoDate === window.today ? "today" : "not-open";
+    }
+    if (isoDate > window.to) return "too-far";
   }
-  if (isoDate > window.to) return "too-far";
   return null;
 }
 
@@ -113,6 +117,7 @@ export default function LunchDashboard({ data }: { data: LunchMonthData }) {
           hasMeal: meal !== null,
           isClosed: closedSet.has(isoDate),
           window: data.window,
+          hasUnlimitedBookingWindow: data.hasUnlimitedBookingWindow,
         }),
       });
     }
@@ -211,8 +216,9 @@ export default function LunchDashboard({ data }: { data: LunchMonthData }) {
             داشبورد رزرو ناهار کارکنان — {data.monthTitle}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            رزرو از فردا تا دو هفته آینده باز است. امروز و روزهای گذشته قابل
-            رزرو نیستند و جمعه‌ها تعطیل‌اند.
+            {data.hasUnlimitedBookingWindow
+              ? "برای مدیر سیستم و مالک، رزرو محدودیت زمانی ندارد؛ جمعه‌ها و روزهای بدون منو یا تعطیل قابل رزرو نیستند."
+              : "رزرو از فردا تا دو هفته آینده باز است. امروز و روزهای گذشته قابل رزرو نیستند و جمعه‌ها تعطیل‌اند."}
           </p>
         </div>
 

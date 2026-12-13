@@ -41,6 +41,7 @@ export type DailyOption = {
   weekdayName: string;
   isOpen: boolean;
   canReserve: boolean;
+  canAddGuest: boolean;
   dish: string | null;
 };
 
@@ -54,6 +55,10 @@ export type DailyList = {
   isOpen: boolean;
   /** New reservations are still accepted for this day. */
   canReserve: boolean;
+  /** Guest booking keeps its existing date window and open-menu rules. */
+  canAddGuest: boolean;
+  /** The viewer can select any historical or future date. */
+  canSelectAnyDate: boolean;
   /** The viewer can add or cancel reservations for the listed people. */
   canManage: boolean;
   /** Guests stay with the full lunch.manage capability. */
@@ -69,6 +74,15 @@ export type DailyList = {
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(value: string | null): value is string {
+  if (!value || !ISO_DATE.test(value)) return false;
+  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  return (
+    Number.isFinite(timestamp) &&
+    new Date(timestamp).toISOString().slice(0, 10) === value
+  );
+}
 
 function persianLabel(isoDate: string): string {
   const parts = getPersianPartsFromIso(isoDate);
@@ -114,6 +128,7 @@ export async function getDailyList({
   const settings = settingsResult.data;
   const maxAdvance = settings?.max_advance_days ?? 14;
   const priceIrt = settings?.price_per_day_irt ?? 100_000;
+  const canSelectAnyDate = access.role === "admin" || access.role === "owner";
   // /admin/daily is the reservation console: anyone who can open it
   // (reports.lunch) may reserve for their scope. Same-day service closes at
   // 11:00 Tehran; guests stay with the full lunch.manage capability.
@@ -123,12 +138,23 @@ export async function getDailyList({
   const todayBookable = canManage && isBeforeTehranHour(11);
   const windowStart = todayIso;
   const windowEnd = addDaysToIsoDate(todayIso, maxAdvance);
+  const requestedDate =
+    canSelectAnyDate && isValidIsoDate(date) ? date : null;
+  const selectedDate =
+    requestedDate ??
+    (isValidIsoDate(date) && date >= windowStart && date <= windowEnd
+      ? date
+      : null);
+  const overridesStart =
+    selectedDate && selectedDate < windowStart ? selectedDate : windowStart;
+  const overridesEnd =
+    selectedDate && selectedDate > windowEnd ? selectedDate : windowEnd;
 
   const overridesResult = await supabase
     .from("menu_overrides")
     .select("service_date, main_dish, is_closed")
-    .gte("service_date", windowStart)
-    .lte("service_date", windowEnd);
+    .gte("service_date", overridesStart)
+    .lte("service_date", overridesEnd);
 
   const weeklyDishes = new Map<number, string>();
   for (const row of weeklyResult.data ?? []) {
@@ -142,11 +168,13 @@ export async function getDailyList({
   );
 
   const options: DailyOption[] = [];
-  for (
-    let iso = windowStart;
-    iso <= windowEnd;
-    iso = addDaysToIsoDate(iso, 1)
-  ) {
+  const optionDates = new Set<string>();
+  for (let iso = windowStart; iso <= windowEnd; iso = addDaysToIsoDate(iso, 1)) {
+    optionDates.add(iso);
+  }
+  if (selectedDate) optionDates.add(selectedDate);
+
+  for (const iso of [...optionDates].sort()) {
     const weekdayIndex = getWeekdayIndexFromIso(iso);
     const weekdayMeta = PERSIAN_WEEKDAYS[weekdayIndex];
     const override = overrideByDate.get(iso);
@@ -163,14 +191,21 @@ export async function getDailyList({
       weekdayName: weekdayMeta.full,
       isOpen,
       canReserve:
-        isOpen && (iso > todayIso || (iso === todayIso && todayBookable)),
+        (isOpen || (canSelectAnyDate && Boolean(override?.is_closed))) &&
+        (canSelectAnyDate ||
+          iso > todayIso ||
+          (iso === todayIso && todayBookable)),
+      canAddGuest:
+        isOpen &&
+        iso >= todayIso &&
+        iso <= windowEnd &&
+        (iso > todayIso || todayBookable),
       dish,
     });
   }
 
-  const requested = date && ISO_DATE.test(date) ? date : null;
   const selected =
-    options.find((option) => option.isoDate === requested) ??
+    options.find((option) => option.isoDate === selectedDate) ??
     options.find((option) => option.isOpen) ??
     options[0];
 
@@ -242,6 +277,8 @@ export async function getDailyList({
     dish: selected?.dish ?? null,
     isOpen: selected?.isOpen ?? false,
     canReserve: selected?.canReserve ?? false,
+    canAddGuest: selected?.canAddGuest ?? false,
+    canSelectAnyDate,
     canManage,
     canManageGuests,
     scope,

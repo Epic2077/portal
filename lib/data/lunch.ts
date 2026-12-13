@@ -101,6 +101,7 @@ export async function getLunchMonth({
     year,
     month,
     monthTitle: getPersianMonthYearTitle(year, month),
+    hasUnlimitedBookingWindow: access.role === "admin" || access.role === "owner",
     pricePerDayIrt: settings?.price_per_day_irt ?? 0,
     weeklyMenu,
     overrides,

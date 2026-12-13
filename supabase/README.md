@@ -135,6 +135,12 @@ Order matters:
     `preview_organization_invite_public(text)`, the only `anon`-callable RPC:
     it lets a signed-out visitor see the invited org and create an account
     from the invite link (no email/tenant data is exposed)
+37. `*_lunch_admin_unrestricted_dates.sql` — lets organization admins
+    («مدیر سیستم») and owners reserve on any date, including past dates, while
+    preserving menu, closed-day, Friday and category checks
+38. `*_lunch_daily_closed_day_overrides.sql` — lets admins and owners reserve
+    for employees on past or explicitly closed menu dates from the daily view;
+    guest reservations and Friday/no-menu restrictions remain unchanged
 
 ## 3. Create employee accounts
 
@@ -346,14 +352,22 @@ Encoded in `public.can_reserve(date)` and mirrored in the UI:
 - never Friday (`service_weekday = 6`)
 - never a date marked `is_closed` in `menu_overrides`
 - only when a menu exists (override row or enabled weekly row)
-- cancelling is allowed from today onward
+- other roles can cancel from today onward; admins and owners can cancel past
+  reservations too
+- organization admins (`admin`, «مدیر سیستم») and owners may reserve on any
+  date, including past dates and dates outside the configured booking window;
+  Friday, closed-day, missing-menu and category restrictions still apply
+- In `/admin/lunch?view=daily`, admins and owners can select past dates and
+  reserve for employees on dates explicitly marked closed in menu overrides.
+  Friday and dates with no menu remain unavailable; guest booking keeps its
+  normal date and menu rules.
 
-`/admin/daily` is the exception to the lead time: anyone who can open it
-(`reports.lunch`, including `lunch.manage`) may add or cancel meals for the
-people in their scope **today** until 11:00 Tehran, enforced by
+For other roles, `/admin/daily` is the exception to the lead time: anyone who
+can open it (`reports.lunch`, including `lunch.manage`) may add or cancel meals
+for the people in their scope **today** until 11:00 Tehran, enforced by
 `public.can_manage_reservation_day(date)` and `public.before_lunch_cutoff()`.
 After 11:00 today closes and the `min_lead_days` window applies again. The
-employee home tab stays `min_lead_days`-only for everyone; guests stay
+other roles on the employee home tab stay `min_lead_days`-only; guests stay
 `lunch.manage`-only and share the same cutoff.
 
 Tune the window without deploying:
@@ -527,6 +541,7 @@ select public.can_reserve(current_date);          -- false
 select public.can_reserve(current_date + 1);      -- true
 select public.can_reserve(current_date + 14);     -- true
 select public.can_reserve(current_date + 15);     -- false
+-- As an organization admin or owner, otherwise available past dates are true.
 select * from pg_policies where schemaname = 'public';
 ```
 

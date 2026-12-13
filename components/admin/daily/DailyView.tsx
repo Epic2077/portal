@@ -24,6 +24,7 @@ import {
 } from "@/app/[org]/admin/daily/actions";
 import { ConfirmSubmit } from "../confirm-submit";
 import { Input } from "@base-ui/react";
+import { ShamsiDatePicker } from "@/components/shared/shamsi-date-picker";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -67,6 +68,29 @@ export default async function DailyView({
           </a>
         </div>
       </div>
+
+      {list.canSelectAnyDate ? (
+        <form
+          method="get"
+          action={`${base}/admin/lunch`}
+          className="flex flex-wrap items-end gap-2 rounded-xl border bg-muted/20 p-3"
+        >
+          <input type="hidden" name="view" value="daily" />
+          <div className="w-full max-w-md">
+            <ShamsiDatePicker
+              name="d"
+              defaultIso={list.isoDate}
+              label="انتخاب هر تاریخ برای رزرو کارکنان"
+            />
+          </div>
+          <button
+            type="submit"
+            className="h-8 rounded-md border border-primary/40 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20"
+          >
+            نمایش روز
+          </button>
+        </form>
+      ) : null}
 
       <div className="flex flex-wrap gap-1.5">
         {list.options.map((option) => {
@@ -137,8 +161,9 @@ export default async function DailyView({
 
       {!list.isOpen ? (
         <div className="rounded-xl border border-dashed bg-amber-500/10 p-4 text-xs text-amber-700">
-          برای این روز منو تعریف نشده یا روز تعطیل است؛ رزرو جدید امکان‌پذیر
-          نیست. رزروهای موجود (اگر باشند) قابل لغو هستند.
+          {list.canReserve
+            ? "این روز در منو به‌عنوان تعطیل ثبت شده است؛ مدیر سیستم و مالک می‌توانند برای کارکنان رزرو دستی ثبت کنند."
+            : "برای این روز منو تعریف نشده یا روز تعطیل است؛ رزرو جدید امکان‌پذیر نیست. رزروهای موجود (اگر باشند) قابل لغو هستند."}
         </div>
       ) : null}
 
@@ -281,7 +306,7 @@ export default async function DailyView({
 
         {list.canManageGuests ? (
           <div className="border-t p-4">
-            {list.canReserve ? (
+            {list.canAddGuest ? (
               <AdminForm
                 action={addDailyGuest}
                 submitLabel="افزودن مهمان"
@@ -310,9 +335,9 @@ export default async function DailyView({
               </AdminForm>
             ) : (
               <p className="text-[11px] text-muted-foreground">
-                {list.isOpen
-                  ? "مهلت رزرو این روز گذشته است؛ افزودن مهمان برای امروز فقط تا ساعت ۱۱ ممکن است."
-                  : "برای این روز منو تعریف نشده یا روز تعطیل است؛ افزودن مهمان امکان‌پذیر نیست."}
+                {!list.isOpen
+                  ? "برای این روز منو تعریف نشده یا روز تعطیل است؛ افزودن مهمان امکان‌پذیر نیست."
+                  : "افزودن مهمان فقط در بازه رزرو عادی و تا ساعت ۱۱ برای امروز ممکن است."}
               </p>
             )}
           </div>
