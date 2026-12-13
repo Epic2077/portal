@@ -18,6 +18,7 @@ import {
   saveDigitalSettings,
   setQuota,
 } from "./actions";
+import NotAvalableData from "@/components/shared/not-available-data";
 
 const STATUS_LABELS: Record<DigitalConfigView["status"], string> = {
   active: "فعال",
@@ -65,13 +66,10 @@ async function ConfigView() {
       </div>
 
       {!data.available ? (
-        <div className="rounded-xl border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
-          جدول‌های کانفیگ روی دیتابیس وجود ندارند. مایگریشن
-          <span className="mx-1 font-mono text-[11px]" dir="ltr">
-            20261124091825_digital_configs.sql
-          </span>
-          را اجرا کنید.
-        </div>
+        <NotAvalableData
+          message="جدول‌های کانفیگ روی دیتابیس وجود ندارند. مایگریشن"
+          code="20261124091825_digital_configs.sql"
+        />
       ) : null}
 
       {data.available && !data.configured ? (

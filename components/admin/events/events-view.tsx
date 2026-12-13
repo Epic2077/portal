@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AdminEventsData, AdminOrgEvent } from "@/lib/data/admin-events";
 import { cn } from "@/lib/utils";
+import NotAvalableData from "@/components/shared/not-available-data";
 
 function formatEventDate(iso: string): string {
   return new Intl.DateTimeFormat("fa-IR", {
@@ -187,12 +188,10 @@ export default function EventsView({
       </header>
 
       {!data.available ? (
-        <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-sm">
-          <p className="font-medium">جدول رویدادها هنوز ساخته نشده است.</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            مهاجرت <code>20261130130000_org_events.sql</code> را اعمال کنید.
-          </p>
-        </div>
+        <NotAvalableData
+          message="جدول رویدادها هنوز ساخته نشده است."
+          code="20261130130000_org_events.sql"
+        />
       ) : (
         <>
           <section className="space-y-3 rounded-xl border bg-card p-4">

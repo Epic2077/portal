@@ -8,21 +8,16 @@ import {
   Settings2Icon,
 } from "lucide-react";
 
-import {
-  deleteFormType,
-  saveFormType,
-} from "@/app/[org]/admin/forms/actions";
+import { deleteFormType, saveFormType } from "@/app/[org]/admin/forms/actions";
 import { AdminForm } from "@/components/admin/admin-form";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { FormStatusBadge } from "@/components/forms/form-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import type { AdminFormsData } from "@/lib/data/forms";
-import {
-  FORM_TARGET_ROLE_LABELS,
-  type FormTemplate,
-} from "@/lib/forms/types";
+import { FORM_TARGET_ROLE_LABELS, type FormTemplate } from "@/lib/forms/types";
 import { cn } from "@/lib/utils";
+import NotAvalableData from "@/components/shared/not-available-data";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
@@ -177,12 +172,10 @@ export function AdminFormsView({
       </header>
 
       {!data.available ? (
-        <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-sm">
-          <p className="font-medium">جدول‌های فرم هنوز ساخته نشده‌اند.</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            مهاجرت <code>20261203120000_forms_workflow.sql</code> را اعمال کنید.
-          </p>
-        </div>
+        <NotAvalableData
+          message=">جدول‌های فرم هنوز ساخته نشده‌اند."
+          code="20261203120000_forms_workflow.sql"
+        />
       ) : (
         <>
           <section className="space-y-3">

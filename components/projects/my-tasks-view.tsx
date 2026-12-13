@@ -9,14 +9,12 @@ import {
 import { JobsNavigation } from "@/components/projects/jobs-navigation";
 import { ProjectTaskFilterPanel } from "@/components/projects/project-task-filter-panel";
 import { StatsDisclosure } from "@/components/projects/stats-disclosure";
-import {
-  type MyTasksData,
-  type ProjectTaskItem,
-} from "@/lib/projects/types";
+import { type MyTasksData, type ProjectTaskItem } from "@/lib/projects/types";
 import StatCard from "./tasks/stat-card";
 import MyTaskRow from "./tasks/my-task-row";
 import MentionInbox from "./tasks/mention-box";
 import TaskHeader from "./tasks/tasks-header";
+import NotAvalableData from "../shared/not-available-data";
 
 function groupTasksByColumn(tasks: ProjectTaskItem[]) {
   const groups = new Map<string, ProjectTaskItem[]>();
@@ -49,15 +47,10 @@ export function MyTasksView({
       <JobsNavigation orgSlug={orgSlug} active="tasks" />
 
       {!data.available ? (
-        <div className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center">
-          <ListTodoIcon className="mx-auto size-8 text-muted-foreground" />
-          <h2 className="mt-3 text-sm font-semibold">
-            جدول کارها هنوز ساخته نشده است
-          </h2>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            مهاجرت <code>20261203150000_projects_core.sql</code> را اعمال کنید.
-          </p>
-        </div>
+        <NotAvalableData
+          message="جدول کارها هنوز ساخته نشده است"
+          code="20261203150000_projects_core.sql"
+        />
       ) : (
         <>
           <MentionInbox data={data} orgSlug={orgSlug} />

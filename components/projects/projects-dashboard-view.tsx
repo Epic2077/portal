@@ -10,6 +10,7 @@ import ProjectCard from "./project-dashboard/project-card";
 import ProjectStats from "./project-dashboard/project-stats";
 import ProjectHeader from "./project-dashboard/project-header";
 import ProjectFilter from "./project-dashboard/project-filter";
+import NotAvalableData from "../shared/not-available-data";
 
 export function ProjectsDashboardView({
   data,
@@ -23,15 +24,10 @@ export function ProjectsDashboardView({
       <ProjectHeader orgSlug={orgSlug} />
 
       {!data.available ? (
-        <div className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center">
-          <BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
-          <h2 className="mt-3 text-sm font-semibold">
-            جدول پروژه‌ها هنوز ساخته نشده است
-          </h2>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            مهاجرت <code>20261203150000_projects_core.sql</code> را اعمال کنید.
-          </p>
-        </div>
+        <NotAvalableData
+          message="جدول پروژه‌ها هنوز ساخته نشده است"
+          code="20261203150000_projects_core.sql"
+        />
       ) : (
         <>
           <ProjectTimerPanel

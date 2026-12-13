@@ -20,6 +20,7 @@ import {
   type FormsOverview,
 } from "@/lib/forms/types";
 import { cn } from "@/lib/utils";
+import NotAvalableData from "../shared/not-available-data";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   dateStyle: "medium",
@@ -174,7 +175,9 @@ export function FormsOverviewView({
     <div className="space-y-7">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">فرم‌ها و درخواست‌ها</h1>
+          <h1 className="text-xl font-bold tracking-tight">
+            فرم‌ها و درخواست‌ها
+          </h1>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-muted-foreground">
             درخواست‌های سازمانی را ثبت کنید، روند تأیید را دنبال کنید و نسخه
             چاپی یا PDF آن را با امضا و پیوست‌ها نگه دارید.
@@ -190,10 +193,7 @@ export function FormsOverviewView({
               مدیریت فرم‌ها
             </Link>
           ) : null}
-          <Link
-            href={`/${orgSlug}/forms/new`}
-            className={cn(buttonVariants())}
-          >
+          <Link href={`/${orgSlug}/forms/new`} className={cn(buttonVariants())}>
             <FilePlus2Icon className="size-3.5" />
             فرم جدید
           </Link>
@@ -201,15 +201,10 @@ export function FormsOverviewView({
       </header>
 
       {!data.available ? (
-        <div className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center">
-          <LayersIcon className="mx-auto size-8 text-muted-foreground" />
-          <h2 className="mt-3 text-sm font-semibold">
-            جدول‌های فرم هنوز ساخته نشده‌اند
-          </h2>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            مهاجرت <code>20261203120000_forms_workflow.sql</code> را اعمال کنید.
-          </p>
-        </div>
+        <NotAvalableData
+          message="جدول‌های فرم هنوز ساخته نشده‌اند. مایگریشن 20261203120000_forms_workflow.sql را اعمال کنید."
+          code="20261203120000_forms_workflow.sql"
+        />
       ) : (
         <>
           <section className="grid gap-3 sm:grid-cols-3">

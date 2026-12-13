@@ -5,6 +5,7 @@ import { CopyLink } from "@/components/digital/copy-link";
 import { createMyConfig } from "@/lib/digital/actions";
 import type { DigitalConfigView, DigitalTabData } from "@/lib/digital/types";
 import { cn } from "@/lib/utils";
+import NotAvalableData from "../shared/not-available-data";
 
 const STATUS_LABELS: Record<DigitalConfigView["status"], string> = {
   active: "فعال",
@@ -37,13 +38,10 @@ export function ConfigPanel({ data }: { data: DigitalTabData }) {
       </div>
 
       {!data.available ? (
-        <div className="rounded-xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          سرویس کانفیگ هنوز روی دیتابیس فعال نشده است. مایگریشن
-          <span className="mx-1 font-mono text-[11px]" dir="ltr">
-            20261124091825_digital_configs.sql
-          </span>
-          را اجرا کنید.
-        </div>
+        <NotAvalableData
+          message="سرویس کانفیگ هنوز روی دیتابیس فعال نشده است. مایگریشن"
+          code="20261124091825_digital_configs.sql"
+        />
       ) : !data.configured ? (
         <div className="rounded-xl border border-dashed bg-amber-500/10 p-4 text-xs leading-6 text-amber-700">
           پنل 3x-ui پیکربندی نشده است. مدیر سیستم باید
