@@ -35,10 +35,10 @@ export function ProjectForm({
   viewerId: string;
   orgSlug: string;
 }) {
-  const [state, formAction, pending] = useActionState<
-    AdminFormState,
-    FormData
-  >(createProject, undefined);
+  const [state, formAction, pending] = useActionState<AdminFormState, FormData>(
+    createProject,
+    undefined,
+  );
 
   const [color, setColor] = useState<string>(PROJECT_COLORS[0].value);
   const [icon, setIcon] = useState<string>(PROJECT_ICONS[0]);
