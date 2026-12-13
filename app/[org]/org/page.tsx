@@ -5,6 +5,7 @@ import { AutoRefresh } from "@/components/admin/auto-refresh";
 import OrgBoardView from "@/components/org/org-board-view";
 import { getOrgBoard } from "@/lib/data/org-board";
 import { requireOrgModule } from "@/lib/org/current";
+import { OrgBoardSkeleton } from "@/components/skeleton/skeletons";
 
 export default function OrgBoardPage() {
   return (
@@ -26,22 +27,5 @@ async function OrgBoard() {
       <AutoRefresh intervalMs={45000} />
       <OrgBoardView data={data} />
     </>
-  );
-}
-
-function OrgBoardSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-28 animate-pulse rounded-xl bg-muted" />
-      <div className="h-28 animate-pulse rounded-xl bg-muted" />
-    </div>
   );
 }

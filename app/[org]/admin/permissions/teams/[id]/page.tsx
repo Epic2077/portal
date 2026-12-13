@@ -14,6 +14,7 @@ import { getTeamAccessData } from "@/lib/data/admin-permissions";
 import { orgBasePath } from "@/lib/auth/org-path";
 
 import { deleteTeam, saveTeamGrants, updateTeam } from "../../actions";
+import { TeamSkeleton } from "@/components/skeleton/skeletons";
 
 type Params = Promise<{ id: string }>;
 
@@ -48,7 +49,8 @@ async function TeamAccessView({ params }: { params: Params }) {
         </Link>
         <h1 className="text-lg font-bold tracking-tight">{data.team.name}</h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {data.team.memberCount} عضو · مدیر: {data.team.managerName ?? "تعیین نشده"}
+          {data.team.memberCount} عضو · مدیر:{" "}
+          {data.team.managerName ?? "تعیین نشده"}
         </p>
       </div>
 
@@ -159,7 +161,9 @@ async function TeamAccessView({ params }: { params: Params }) {
               <thead className="bg-muted/50 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-start font-medium">نام</th>
-                  <th className="px-4 py-2 text-start font-medium">کد پرسنلی</th>
+                  <th className="px-4 py-2 text-start font-medium">
+                    کد پرسنلی
+                  </th>
                   <th className="px-4 py-2 text-start font-medium">نقش</th>
                 </tr>
               </thead>
@@ -180,16 +184,6 @@ async function TeamAccessView({ params }: { params: Params }) {
           </div>
         )}
       </section>
-    </div>
-  );
-}
-
-function TeamSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

@@ -27,6 +27,7 @@ import {
   saveRoleGrants,
   updateCategory,
 } from "../../permissions/actions";
+import { PermissionsSkeleton } from "@/components/skeleton/skeletons";
 
 /** Roles shown as matrix columns (owner is always "everything"). */
 const MATRIX_ROLES: AppRole[] = ["employee", "manager", "ceo", "admin"];
@@ -191,8 +192,8 @@ async function AccessContent() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold">دسته‌بندی محتوا</h2>
           <p className="text-[11px] text-muted-foreground">
-            دسته‌ها برای محدودکردن محتوا (سرویس‌ها و منوی ناهار) به کار می‌روند و
-            برای ماژول‌های آینده هم قابل استفاده‌اند.
+            دسته‌ها برای محدودکردن محتوا (سرویس‌ها و منوی ناهار) به کار می‌روند
+            و برای ماژول‌های آینده هم قابل استفاده‌اند.
           </p>
         </div>
 
@@ -227,7 +228,12 @@ async function AccessContent() {
             </label>
             <label className="space-y-1 text-xs">
               <span className="text-muted-foreground">نام *</span>
-              <Input name="name" required placeholder="نوشیدنی" className="h-8 w-40" />
+              <Input
+                name="name"
+                required
+                placeholder="نوشیدنی"
+                className="h-8 w-40"
+              />
             </label>
             <label className="space-y-1 text-xs">
               <span className="text-muted-foreground">ترتیب</span>
@@ -280,7 +286,11 @@ async function AccessContent() {
                   <div className="grid gap-2 sm:grid-cols-2">
                     <label className="space-y-1 text-xs">
                       <span className="text-muted-foreground">نام</span>
-                      <Input name="name" defaultValue={category.name} required />
+                      <Input
+                        name="name"
+                        defaultValue={category.name}
+                        required
+                      />
                     </label>
                     <label className="space-y-1 text-xs">
                       <span className="text-muted-foreground">ترتیب</span>
@@ -358,19 +368,5 @@ function RoleScopeSelect({
         </option>
       ))}
     </select>
-  );
-}
-
-function PermissionsSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-    </div>
   );
 }

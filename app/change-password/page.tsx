@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
 
 import ChangePasswordForm from "./change-password-form";
+import { FormSkeleton } from "@/components/skeleton/skeletons";
 
 export const metadata: Metadata = {
   title: "تغییر رمز عبور | پورتال کارکنان",
@@ -32,14 +33,4 @@ export default function ChangePasswordPage() {
 async function ChangePasswordGuard() {
   await requireUser();
   return <ChangePasswordForm />;
-}
-
-function FormSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-lg bg-muted" />
-      <div className="h-16 animate-pulse rounded-lg bg-muted" />
-      <div className="h-9 animate-pulse rounded-lg bg-muted" />
-    </div>
-  );
 }

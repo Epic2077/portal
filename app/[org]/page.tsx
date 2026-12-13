@@ -11,6 +11,7 @@ import { getServicesToday } from "@/lib/data/services";
 import { getMyDigitalTab } from "@/lib/data/digital";
 import { getCurrentOrgModules } from "@/lib/org/current";
 import { DEFAULT_ORG_MODULES } from "@/lib/org/modules";
+import { LunchSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -122,20 +123,6 @@ function NoSectionAccess() {
         دسترسی شما به بخش‌های کارکنان توسط مدیر سامانه تنظیم شده است. برای
         دریافت دسترسی با مالک سامانه تماس بگیرید.
       </p>
-    </div>
-  );
-}
-
-function LunchSkeleton() {
-  return (
-    <div className="w-full space-y-6 p-5 sm:p-6" aria-hidden="true">
-      <div className="h-10 w-72 animate-pulse rounded-lg bg-muted" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-96 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

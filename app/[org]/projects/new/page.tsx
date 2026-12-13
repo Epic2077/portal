@@ -5,6 +5,7 @@ import { ProjectForm } from "@/components/projects/project-form";
 import { getMyAccess } from "@/lib/auth/permissions";
 import { getProjectFormOptions } from "@/lib/data/projects";
 import { requireOrgModule } from "@/lib/org/current";
+import { ProjectFormSkeleton } from "@/components/skeleton/skeletons";
 
 export default function NewProjectPage({
   params,
@@ -32,23 +33,6 @@ async function NewProjectRoute({
   ]);
 
   return (
-    <ProjectForm
-      options={options}
-      viewerId={access.userId}
-      orgSlug={org}
-    />
-  );
-}
-
-function ProjectFormSkeleton() {
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-hidden="true">
-      <div className="space-y-4">
-        <div className="h-16 animate-pulse rounded-xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-48 animate-pulse rounded-2xl bg-muted" />
-      </div>
-      <div className="h-64 animate-pulse rounded-2xl bg-muted" />
-    </div>
+    <ProjectForm options={options} viewerId={access.userId} orgSlug={org} />
   );
 }

@@ -19,6 +19,7 @@ import {
   setQuota,
 } from "./actions";
 import NotAvalableData from "@/components/shared/not-available-data";
+import { ConfigSkeleton } from "@/components/skeleton/skeletons";
 
 const STATUS_LABELS: Record<DigitalConfigView["status"], string> = {
   active: "فعال",
@@ -403,17 +404,6 @@ async function ConfigView() {
           ))}
         </div>
       </section>
-    </div>
-  );
-}
-
-function ConfigSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-28 animate-pulse rounded-xl bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

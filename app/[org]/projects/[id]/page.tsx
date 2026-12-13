@@ -6,6 +6,7 @@ import { ProjectDetailView } from "@/components/projects/project-detail-view";
 import { getProjectDetail } from "@/lib/data/projects";
 import { requireOrgModule } from "@/lib/org/current";
 import { normalizeProjectTaskFilters } from "@/lib/projects/task-filters";
+import { ProjectDetailSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -43,23 +44,5 @@ async function ProjectDetailRoute({
     notFound();
   }
 
-  return (
-    <ProjectDetailView detail={detail} orgSlug={org} filters={filters} />
-  );
-}
-
-function ProjectDetailSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden="true">
-      <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      <div className="flex gap-2.5 overflow-hidden">
-        {[0, 1, 2].map((column) => (
-          <div
-            key={column}
-            className="h-64 flex-1 animate-pulse rounded-2xl bg-muted"
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return <ProjectDetailView detail={detail} orgSlug={org} filters={filters} />;
 }

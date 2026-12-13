@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 import { deleteService, saveService } from "./actions";
 import { requireOrgModule } from "@/lib/org/current";
+import { ServicesSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -604,22 +605,6 @@ function KpiCard({
       {hint ? (
         <p className="text-[11px] text-muted-foreground">{hint}</p>
       ) : null}
-    </div>
-  );
-}
-
-function ServicesSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-      <div className="h-56 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

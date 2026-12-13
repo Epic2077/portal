@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { getPeopleAccessData } from "@/lib/data/admin-permissions";
 import { orgBasePath } from "@/lib/auth/org-path";
+import { PeopleSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -122,16 +123,6 @@ async function PeopleView({ searchParams }: { searchParams: SearchParams }) {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function PeopleSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-9 w-80 animate-pulse rounded-lg bg-muted" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

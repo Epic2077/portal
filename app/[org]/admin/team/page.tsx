@@ -19,6 +19,7 @@ import { ROLE_LABELS } from "@/lib/auth/roles";
 import { SCOPE_TAGS } from "@/lib/auth/scopes";
 import { getTeamActivity } from "@/lib/data/team-activity";
 import { orgBasePath } from "@/lib/auth/org-path";
+import { TeamActivitySkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -325,21 +326,6 @@ function Kpi({
       {hint ? (
         <p className="mt-0.5 text-[10px] text-muted-foreground">{hint}</p>
       ) : null}
-    </div>
-  );
-}
-
-function TeamActivitySkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-        <div className="h-24 animate-pulse rounded-xl bg-muted" />
-      </div>
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { JobsAnalyticsView } from "@/components/projects/jobs-analytics-view";
 import { getProjectActivityAnalytics } from "@/lib/data/projects";
 import { normalizeProjectActivityFilters } from "@/lib/projects/analytics";
 import { requireOrgModule } from "@/lib/org/current";
+import { AnalyticsSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -46,20 +47,4 @@ async function AnalyticsRoute({
   );
 
   return <JobsAnalyticsView data={data} orgSlug={org} />;
-}
-
-function AnalyticsSkeleton() {
-  return (
-    <div className="space-y-5" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-xl bg-muted" />
-      <div className="h-14 animate-pulse rounded-2xl bg-muted" />
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-      </div>
-      <div className="h-64 animate-pulse rounded-2xl bg-muted" />
-    </div>
-  );
 }

@@ -7,6 +7,7 @@ import { getMyTasks } from "@/lib/data/projects";
 import { requireOrgModule } from "@/lib/org/current";
 import type { MyTasksFilters } from "@/lib/projects/types";
 import { normalizeProjectTaskFilters } from "@/lib/projects/task-filters";
+import { MyTasksSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -27,8 +28,7 @@ function parseFilters(
       const project = one(params.project);
       return UUID.test(project) ? project : "all";
     })(),
-    scope:
-      scope === "team" || scope === "all" ? scope : "me",
+    scope: scope === "team" || scope === "all" ? scope : "me",
   };
 }
 
@@ -70,20 +70,4 @@ async function MyTasksRoute({
   const data = await getMyTasks(parseFilters(raw));
 
   return <MyTasksView data={data} orgSlug={org} />;
-}
-
-function MyTasksSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-      </div>
-      <div className="h-20 animate-pulse rounded-2xl bg-muted" />
-      <div className="h-64 animate-pulse rounded-2xl bg-muted" />
-    </div>
-  );
 }

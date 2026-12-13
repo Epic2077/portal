@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { AccessView } from "./views/access-view";
 import { MembersView } from "./views/members-view";
 import UsersView from "@/components/admin/managment/UsersView";
+import { UsersSkeleton } from "@/components/skeleton/skeletons";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -104,25 +105,6 @@ export default async function AdminUsersPage({
           <AccessView />
         )}
       </Suspense>
-    </div>
-  );
-}
-
-function UsersSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-16 animate-pulse rounded-lg bg-muted" />
-        <div className="h-16 animate-pulse rounded-lg bg-muted" />
-        <div className="h-16 animate-pulse rounded-lg bg-muted" />
-        <div className="h-16 animate-pulse rounded-lg bg-muted" />
-      </div>
-      <div className="h-12 animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-3 xl:grid-cols-2">
-        <div className="h-56 animate-pulse rounded-xl bg-muted" />
-        <div className="h-56 animate-pulse rounded-xl bg-muted" />
-      </div>
     </div>
   );
 }

@@ -2,10 +2,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { requireActiveOrganization } from "@/lib/auth/active-org";
-import {
-  getMyAccessForOrg,
-  hasAnyAdminAccess,
-} from "@/lib/auth/permissions";
+import { getMyAccessForOrg, hasAnyAdminAccess } from "@/lib/auth/permissions";
+import { AdminSkeleton } from "@/components/skeleton/skeletons";
 
 /**
  * Reading the session/matrix blocks rendering, so the area opts out of
@@ -45,14 +43,4 @@ async function AdminAccessLayout({
   }
 
   return <div className="w-full min-w-0 space-y-6 pt-4">{children}</div>;
-}
-
-function AdminSkeleton() {
-  return (
-    <div className="w-full min-w-0 space-y-6 pt-4" aria-hidden="true">
-      <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
-      <div className="h-24 animate-pulse rounded-xl bg-muted/50" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted/50" />
-    </div>
-  );
 }

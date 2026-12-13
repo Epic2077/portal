@@ -10,6 +10,7 @@ import { getPermissionsPageData } from "@/lib/data/admin-permissions";
 import { orgBasePath } from "@/lib/auth/org-path";
 
 import { createTeam } from "../actions";
+import { TeamsSkeleton } from "@/components/skeleton/skeletons";
 
 export default function TeamsPage() {
   return (
@@ -51,11 +52,20 @@ async function TeamsView() {
         >
           <label className="space-y-1 text-xs">
             <span className="text-muted-foreground">نام تیم *</span>
-            <Input name="name" required placeholder="مالی" className="h-8 w-48" />
+            <Input
+              name="name"
+              required
+              placeholder="مالی"
+              className="h-8 w-48"
+            />
           </label>
           <label className="space-y-1 text-xs">
             <span className="text-muted-foreground">مدیر تیم</span>
-            <select name="manager_id" defaultValue="" className={adminFieldClass}>
+            <select
+              name="manager_id"
+              defaultValue=""
+              className={adminFieldClass}
+            >
               <option value="">بدون مدیر</option>
               {managers.map((manager) => (
                 <option key={manager.id} value={manager.id}>
@@ -82,7 +92,8 @@ async function TeamsView() {
               <div>
                 <p className="text-sm font-semibold">{team.name}</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {team.memberCount} عضو · مدیر: {team.managerName ?? "تعیین نشده"}
+                  {team.memberCount} عضو · مدیر:{" "}
+                  {team.managerName ?? "تعیین نشده"}
                 </p>
               </div>
               <ChevronLeftIcon className="size-4 text-muted-foreground" />
@@ -90,16 +101,6 @@ async function TeamsView() {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function TeamsSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

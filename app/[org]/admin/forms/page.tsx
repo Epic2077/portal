@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AdminFormsView } from "@/components/admin/forms/admin-forms-view";
 import { getAdminForms } from "@/lib/data/forms";
 import { requireOrgModule } from "@/lib/org/current";
+import { AdminFormsSkeleton } from "@/components/skeleton/skeletons";
 
 export default function AdminFormsPage({
   params,
@@ -28,15 +29,4 @@ async function AdminFormsRoute({
   const data = await getAdminForms();
 
   return <AdminFormsView data={data} orgSlug={org} />;
-}
-
-function AdminFormsSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-xl bg-muted" />
-      <div className="h-28 animate-pulse rounded-xl bg-muted" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-    </div>
-  );
 }

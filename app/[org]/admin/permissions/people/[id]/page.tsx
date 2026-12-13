@@ -19,6 +19,7 @@ import { getPersonAccessData } from "@/lib/data/admin-permissions";
 import { orgBasePath } from "@/lib/auth/org-path";
 
 import { clearUserGrants, saveUserGrants } from "../../actions";
+import { PersonSkeleton } from "@/components/skeleton/skeletons";
 
 type Params = Promise<{ id: string }>;
 
@@ -62,7 +63,9 @@ async function PersonAccessView({ params }: { params: Params }) {
           <ChevronLeftIcon className="size-3 rotate-180" />
           بازگشت به فهرست افراد
         </Link>
-        <h1 className="text-lg font-bold tracking-tight">{data.person.fullName}</h1>
+        <h1 className="text-lg font-bold tracking-tight">
+          {data.person.fullName}
+        </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
           {[data.person.department, ROLE_LABELS[data.person.role]]
             .filter(Boolean)
@@ -130,7 +133,8 @@ async function PersonAccessView({ params }: { params: Params }) {
                       >
                         {CAPABILITY_LABELS[capability as Capability]}
                         {" · "}
-                        {CATEGORY_MODULE_LABELS[category.module] ?? category.module}
+                        {CATEGORY_MODULE_LABELS[category.module] ??
+                          category.module}
                         {" · "}
                         {category.name}: {SCOPE_TAGS[scope]}
                       </span>
@@ -177,16 +181,6 @@ async function PersonAccessView({ params }: { params: Params }) {
           </AdminForm>
         </div>
       </section>
-    </div>
-  );
-}
-
-function PersonSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
     </div>
   );
 }

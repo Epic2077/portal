@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 
 import LoginForm from "./login-form";
+import { LoginFormSkeleton } from "@/components/skeleton/skeletons";
 
 export const metadata: Metadata = {
   title: "پورتال",
@@ -55,14 +56,4 @@ async function LoginRoute({ searchParams }: { searchParams: SearchParams }) {
   const next = typeof params.next === "string" ? params.next : "/";
 
   return <LoginForm next={next} />;
-}
-
-function LoginFormSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-lg bg-muted" />
-      <div className="h-16 animate-pulse rounded-lg bg-muted" />
-      <div className="h-9 animate-pulse rounded-lg bg-muted" />
-    </div>
-  );
 }

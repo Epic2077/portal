@@ -6,6 +6,7 @@ import { FormDetailView } from "@/components/forms/form-detail-view";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getFormSubmission } from "@/lib/data/forms";
 import { requireOrgModule } from "@/lib/org/current";
+import { DetailSkeleton } from "@/components/skeleton/skeletons";
 
 export default function FormDetailPage({
   params,
@@ -45,20 +46,5 @@ async function FormDetailRoute({
       orgSlug={org}
       viewerName={profile.full_name}
     />
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-20 animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-4">
-          <div className="h-48 animate-pulse rounded-2xl bg-muted" />
-          <div className="h-40 animate-pulse rounded-2xl bg-muted" />
-        </div>
-        <div className="h-64 animate-pulse rounded-2xl bg-muted" />
-      </div>
-    </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   setMemberStatus,
   updateMemberRole,
 } from "../../members/actions";
+import { MembersSkeleton } from "@/components/skeleton/skeletons";
 
 const ASSIGNABLE_ROLES: AppRole[] = ["employee", "manager", "ceo", "admin"];
 
@@ -45,11 +46,7 @@ function formatDate(value: string | null): string {
   }).format(new Date(value));
 }
 
-export function MembersView({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export function MembersView({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<MembersSkeleton />}>
       <MembersContent searchParams={searchParams} />
@@ -57,15 +54,18 @@ export function MembersView({
   );
 }
 
-async function MembersContent({ searchParams }: { searchParams: SearchParams }) {
+async function MembersContent({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   await connection();
 
   const params = await searchParams;
   const { canManage, canInvite, actorIsOwner, members, invites } =
     await getAdminMembers();
 
-  const createdToken =
-    typeof params.invite === "string" ? params.invite : null;
+  const createdToken = typeof params.invite === "string" ? params.invite : null;
   const inviteUrl = createdToken ? await absoluteInviteUrl(createdToken) : null;
 
   return (
@@ -74,8 +74,7 @@ async function MembersContent({ searchParams }: { searchParams: SearchParams }) 
         <div>
           <h1 className="text-lg font-bold tracking-tight">اعضا و دعوت‌ها</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            اعضای این سازمان را مدیریت کنید یا با لینک دعوت عضو تازه اضافه
-            کنید.
+            اعضای این سازمان را مدیریت کنید یا با لینک دعوت عضو تازه اضافه کنید.
           </p>
         </div>
         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
@@ -242,7 +241,9 @@ function MemberItem({
         <p className="truncate text-sm font-medium">
           {member.fullName}
           {member.isSelf ? (
-            <span className="ms-1 text-[10px] text-muted-foreground">(شما)</span>
+            <span className="ms-1 text-[10px] text-muted-foreground">
+              (شما)
+            </span>
           ) : null}
         </p>
         <p className="truncate text-[11px] text-muted-foreground">
@@ -397,14 +398,4 @@ async function absoluteInviteUrl(token: string): Promise<string> {
       : "https");
 
   return `${proto}://${host}${path}`;
-}
-
-function MembersSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden="true">
-      <div className="h-16 animate-pulse rounded-xl bg-muted/50" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted/50" />
-      <div className="h-32 animate-pulse rounded-xl bg-muted/50" />
-    </div>
-  );
 }

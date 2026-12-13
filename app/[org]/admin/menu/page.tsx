@@ -21,6 +21,7 @@ import {
   saveServiceSettings,
   saveWeeklyMenuItem,
 } from "./actions";
+import { MenuSkeleton } from "@/components/skeleton/skeletons";
 
 const PERSIAN_MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const MAX_DAYS = 31;
@@ -367,20 +368,6 @@ async function MenuView() {
           </div>
         </div>
       </section>
-    </div>
-  );
-}
-
-function MenuSkeleton() {
-  return (
-    <div className="space-y-6" aria-hidden="true">
-      <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      <div className="h-40 animate-pulse rounded-xl bg-muted" />
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="h-48 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
     </div>
   );
 }
