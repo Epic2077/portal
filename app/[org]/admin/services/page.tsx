@@ -31,22 +31,11 @@ import { cn } from "@/lib/utils";
 import { deleteService, saveService } from "./actions";
 import { requireOrgModule } from "@/lib/org/current";
 import { ServicesSkeleton } from "@/components/skeleton/skeletons";
+import { parseMonth, parseYear } from "@/lib/admin/lunch/format";
+import ServicesHeader from "@/components/admin/services/services-header";
+import ServicesKPI from "@/components/admin/services/services-kpi";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function parseMonth(value: string | string[] | undefined) {
-  if (typeof value !== "string" || !/^([1-9]|1[0-2])$/.test(value)) {
-    return undefined;
-  }
-  return Number(value);
-}
-
-function parseYear(value: string | string[] | undefined) {
-  if (typeof value !== "string" || !/^1[34]\d{2}$/.test(value)) {
-    return undefined;
-  }
-  return Number(value);
-}
 
 export default function AdminServicesPage({
   searchParams,
@@ -69,7 +58,6 @@ async function ServicesView({ searchParams }: { searchParams: SearchParams }) {
 
   const params = await searchParams;
   const today = getTodayPersianParts();
-  const base = await orgBasePath();
   const year = parseYear(params.y) ?? today.year;
   const month = parseMonth(params.m) ?? today.month;
   const department = typeof params.d === "string" ? params.d : null;
@@ -81,72 +69,12 @@ async function ServicesView({ searchParams }: { searchParams: SearchParams }) {
   const serviceCategories = categories.filter(
     (category) => category.module === "services",
   );
-  const prev = shiftPersianMonth(year, month, -1);
-  const next = shiftPersianMonth(year, month, 1);
-  const departmentQuery = report.department
-    ? `&d=${encodeURIComponent(report.department)}`
-    : "";
+
   const activeDays = report.perDay.filter((day) => day.quantity > 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight">گزارش سرویس‌ها</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            تعداد سفارش و هزینه سرویس‌های رفاهی (قهوه، چای و …) در هر ماه.
-            {report.scope !== "all" ? " (فقط اطلاعات تیم شما)" : ""}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {report.scope === "all" && report.departments.length > 0 ? (
-            <form method="get" className="flex items-center gap-1.5 text-xs">
-              <input type="hidden" name="y" value={year} />
-              <input type="hidden" name="m" value={month} />
-              <select
-                name="d"
-                defaultValue={report.department ?? ""}
-                className="h-8 rounded-md border bg-background px-2 text-xs"
-                aria-label="واحد سازمانی"
-              >
-                <option value="">همه واحدها</option>
-                {report.departments.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                className="h-8 rounded-md border px-2 hover:bg-muted"
-              >
-                فیلتر
-              </button>
-            </form>
-          ) : null}
-
-          <div className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs">
-            <Link
-              href={`${base}/admin/services?y=${prev.year}&m=${prev.month}${departmentQuery}`}
-              className="rounded-md p-1 hover:bg-muted"
-              aria-label="ماه قبل"
-            >
-              <ChevronRightIcon className="size-4" />
-            </Link>
-            <span className="font-semibold tabular-nums">
-              {getPersianMonthYearTitle(year, month)}
-            </span>
-            <Link
-              href={`${base}/admin/services?y=${next.year}&m=${next.month}${departmentQuery}`}
-              className="rounded-md p-1 hover:bg-muted"
-              aria-label="ماه بعد"
-            >
-              <ChevronLeftIcon className="size-4" />
-            </Link>
-          </div>
-        </div>
-      </div>
+      <ServicesHeader month={month} year={year} report={report} />
 
       {!report.available ? (
         <div className="rounded-xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
@@ -158,32 +86,7 @@ async function ServicesView({ searchParams }: { searchParams: SearchParams }) {
         </div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              icon={<PackageIcon className="size-4" />}
-              label="مجموع سفارش‌ها"
-              value={`${report.totalQuantity} مورد`}
-              hint={`${report.services.filter((service) => service.isActive).length} سرویس فعال`}
-            />
-            <KpiCard
-              icon={<UsersIcon className="size-4" />}
-              label="سفارش‌دهندگان"
-              value={`${report.distinctEmployees} نفر`}
-              hint="کارکنانی که این ماه سفارش داده‌اند"
-            />
-            <KpiCard
-              icon={<WalletIcon className="size-4" />}
-              label="جمع هزینه"
-              value={formatToman(report.totalCost)}
-              hint="مجموع مبلغ ثبت‌شده سفارش‌ها"
-            />
-            <KpiCard
-              icon={<CalendarDaysIcon className="size-4" />}
-              label="سفارش‌های امروز"
-              value={`${report.todayQuantity} مورد`}
-              hint="ثبت‌شده برای امروز"
-            />
-          </div>
+          <ServicesKPI report={report} />
 
           <section className="rounded-xl border bg-card">
             <div className="border-b px-4 py-3">

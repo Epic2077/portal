@@ -2,7 +2,7 @@
 
 import { getTodayIsoDate } from "@/components/shared/persian-calendar";
 import { requireCapability } from "@/lib/auth/permissions";
-import { revalidateOrg } from "@/lib/auth/org-path";
+import { currentOrganizationId, revalidateOrg } from "@/lib/auth/org-path";
 import { createClient } from "@/lib/supabase/server";
 
 export type ServicesActionResult =
@@ -55,13 +55,19 @@ export async function setServiceQuantity(input: {
     return { ok: false, message: "تعداد انتخاب‌شده معتبر نیست." };
   }
 
-  const supabase = await createClient();
+  const organizationId = await currentOrganizationId();
+  if (!organizationId) {
+    return { ok: false, message: "سازمان فعال پیدا نشد." };
+  }
+
+  const supabase = await createClient(organizationId);
   const todayIso = getTodayIsoDate();
 
   if (quantity === 0) {
     const { error } = await supabase
       .from("service_orders")
       .delete()
+      .eq("organization_id", organizationId)
       .eq("user_id", access.userId)
       .eq("service_id", serviceId)
       .eq("service_date", todayIso);
@@ -72,12 +78,13 @@ export async function setServiceQuantity(input: {
   } else {
     const { error } = await supabase.from("service_orders").upsert(
       {
+        organization_id: organizationId,
         user_id: access.userId,
         service_id: serviceId,
         service_date: todayIso,
         quantity,
       },
-      { onConflict: "user_id,service_id,service_date" },
+      { onConflict: "organization_id,user_id,service_id,service_date" },
     );
 
     if (error) {

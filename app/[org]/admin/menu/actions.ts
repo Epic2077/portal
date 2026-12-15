@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateOrg } from "@/lib/auth/org-path";
+import { currentOrganizationId, revalidateOrg } from "@/lib/auth/org-path";
 
 import {
   getPersianDaysInMonth,
@@ -110,9 +110,15 @@ export async function saveWeeklyMenuItem(
     return { error: category.error };
   }
 
+  const organizationId = await currentOrganizationId();
+  if (!organizationId) {
+    return { error: "سازمان فعال پیدا نشد." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("weekly_menu").upsert(
     {
+      organization_id: organizationId,
       weekday,
       main_dish: mainDish,
       side_or_drink: sideOrDrink || null,
@@ -120,7 +126,7 @@ export async function saveWeeklyMenuItem(
       is_enabled: isEnabled,
       category_id: category.id,
     },
-    { onConflict: "weekday" },
+    { onConflict: "organization_id,weekday" },
   );
 
   if (error) {
@@ -180,9 +186,15 @@ export async function saveMenuOverride(
     return { error: category.error };
   }
 
+  const organizationId = await currentOrganizationId();
+  if (!organizationId) {
+    return { error: "سازمان فعال پیدا نشد." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("menu_overrides").upsert(
     {
+      organization_id: organizationId,
       service_date: isoDate,
       main_dish: isClosed ? null : mainDish,
       side_or_drink: field(formData, "side_or_drink") || null,
@@ -190,7 +202,7 @@ export async function saveMenuOverride(
       is_closed: isClosed,
       category_id: isClosed ? null : category.id,
     },
-    { onConflict: "service_date" },
+    { onConflict: "organization_id,service_date" },
   );
 
   if (error) {
